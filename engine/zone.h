@@ -15,7 +15,7 @@
 #ifdef _MSC_VER
 #pragma warning(disable:4290)
 #pragma warning(push)
-#include <typeinfo.h>
+#include <typeinfo>
 template <typename T>
 inline const char *DoHunkGetTypename()
 {
