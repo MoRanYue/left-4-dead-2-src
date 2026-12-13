@@ -463,8 +463,8 @@ void Path::Draw( const Path::Segment *start ) const
 		}
 
 		Vector to = next->pos - s->pos;
-		float horiz = MAX( abs(to.x), abs(to.y) );
-		float vert = abs( to.z );
+		float horiz = MAX( fabs(to.x), fabs(to.y) );
+		float vert = fabs( to.z );
 
 		int r,g,b;
 		switch( s->type )

@@ -1,0 +1,350 @@
+# L4D2 沙箱启动（零售安装只读复用）
+
+本文说明 `build/run_sandbox.ps1` 的用法、目录布局、切换自编译 DLL 的方式和常见排障。目标是**不改动零售安装**（`E:\SteamLibrary\steamapps\common\Left 4 Dead 2`）的前提下，让引擎从沙箱目录加载 DLL 和资产。
+
+---
+
+## 1. 快速开始
+
+仓库根目录执行（PowerShell 5.1 或 PowerShell 7 均可）：
+
+```powershell
+cd D:\GITHUB\left-4-dead-2
+
+# 1) 只搭沙箱，不启动；适合先检查 junction/DLL 清单
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\run_sandbox.ps1 -NoLaunch
+
+# 2) 搭好并启动（需要 Steam 已运行且已登录）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\run_sandbox.ps1
+
+# 3) 重建布局（零售更新、链接损坏、想重新复制 cfg/bin 时）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\run_sandbox.ps1 -Rebuild -NoLaunch
+```
+
+默认值：
+
+| 项 | 默认值 |
+| --- | --- |
+| 零售目录 | `build\sandbox.json` 的 `retailDir`，否则必须 `-RetailDir` |
+| 沙箱目录 | `<仓库根>\sandbox` |
+| 自编译 DLL 来源根 | `<仓库根>` |
+| 配置 | `build\sandbox.json` |
+| 启动参数 | `-game left4dead2 -insecure -novid -windowed -console -condebug` |
+
+脚本会启动 `sandbox\left4dead2.exe`，工作目录是沙箱根；1 秒后检查进程是否存活并打印 PID。进程退出码、`console.log` 末尾 20 行会在启动失败时打印出来。
+
+---
+
+## 2. 沙箱布局与原理
+
+```
+sandbox\
+├─ left4dead2.exe                 ← 零售 exe 复制（l4n 修改版；见“已知限制”）
+├─ left4dead2.ico / d3d9.dll / steam_appid.txt
+├─ bin\                           ← 真实目录：先复制零售 bin（约 200 MB），再用自编译 DLL 覆盖
+├─ left4dead2\                    ← 真实目录（不能整体 junction，因为要覆盖 bin 子目录）
+│  ├─ bin\                        ← 真实目录：复制零售 client/server/matchmaking*.dll，再覆盖
+│  ├─ cfg\ save\ downloads\       ← 真实目录：从零售复制一份，游戏只写这里
+│  ├─ materials\                  ← 真实目录：复制约 6.5 MB，避免 materials\temp 写入零售
+│  ├─ screenshots\                ← 真实目录：空目录，截图只落本地
+│  ├─ console.log                 ← 本地可写文件（-condebug 输出）
+│  ├─ pak01_*.vpk                 ← 文件符号链接 → 零售（不复制 13.7 GB）
+│  ├─ gameinfo.txt / steam.inf 等 ← 小的非 VPK 文件复制到本地
+│  ├─ addons\ sound\ maps\ ...    ← junction → 零售对应子目录
+│  └─ ...
+├─ config\ platform\ update\ ...  ← junction → 零售对应目录
+├─ crash_dumps\                   ← 真实空目录
+├─ sandbox_manifest.json          ← 本次布局/DLL 来源清单
+└─ .l4d2-sandbox-marker.json      ← 标记“这个目录由脚本创建”，-Rebuild 的前提
+```
+
+### 为什么不是整体 junction？
+
+- `left4dead2\` 必须出现一个**真实**的 `bin\` 子目录，才能放自编译的 `client.dll`。Windows 的 junction 只能链接整个目录，不能链接单个文件，所以 `left4dead2` 只能“真实目录 + 每个子项 junction”。
+- 根 `bin\` 同理：真实目录 + 复制零售 bin + 覆盖自编译 DLL。
+- `left4dead2\*.vpk` 是单个文件，不能用 junction；脚本优先创建**文件符号链接**（本机已开启 Developer Mode，普通权限可用）。若机器不允许符号链接：
+  - 自动模式会尝试硬链接；但 D: 与 E: 是不同卷，硬链接不可用；
+  - 此时脚本会**直接报错**并给出提示；显式加 `-AllowAssetCopy` 才会复制 VPK（约 13.7 GB）。
+- 其余目录全部 junction，不占空间、不改零售。
+
+### 为什么必须传 `-game left4dead2`？
+
+`launcher.dll` 的默认游戏目录是 `"hl2"`（源码 `launcher/launcher.cpp` 的 `DEFAULT_HL2_GAMEDIR`）。直接从任意目录启动 retail exe 时，如果不传 `-game`，它会去找 `hl2\gameinfo.txt` 而失败。脚本发现参数里没有 `-game` 时会自动补 `-game left4dead2`，并让游戏目录相对沙箱工作目录解析。`-insecure` 关闭 VAC/安全模式，只用于沙箱/本地测试。
+
+### 写保护策略
+
+- 零售目录**只读**：脚本只对零售做 `Get-ChildItem` / `Copy-Item -Source` / 创建链接，从不写入。
+- 所有可写状态（`cfg`、`save`、`downloads`、`materials`、`screenshots`、`console.log`、根级缓存/配置）都在沙箱内。
+- 剩余 junction（`addons`、`sound`、`resource` 等）理论上是只读资产目录；如果游戏在沙箱里下载/安装 Workshop 内容，可能写 `addons`，这是已知的少量残余风险（见第 8 节）。
+
+---
+
+## 3. 切换“全零售 / 部分自编译 / 全部自编译”
+
+DLL 来源由 `build\sandbox.json` 控制。`modules` 是模块列表，`dllOverrides` 是逐文件覆盖表（优先级最高）。
+
+### 3.1 全零售（验证沙箱本身）
+
+`build\sandbox.json` 当前就是全零售：
+
+```json
+"modules": [],
+"dllOverrides": {}
+```
+
+空数组表示“不收集任何自编译模块”，`bin\` 和 `left4dead2\bin\` 全部来自零售复制。`sandbox_manifest.json` 中 `dllSummary.selfBuilt` 应为 0。
+
+### 3.2 部分自编译（推荐日常使用）
+
+只把已经编译好的模块加入 `modules`：
+
+```json
+"modules": [
+  { "path": "game/client", "configuration": "Release_left4dead2" },
+  { "path": "engine", "configuration": "Release_left4dead2", "required": true }
+],
+"dllOverrides": {}
+```
+
+- `path` 相对 `-ModuleDir`（默认仓库根）。
+- 每个模块扫描 `<path>\<configuration>\*.dll`，默认 `Release_left4dead2`。
+- `required: true` 表示输出目录不存在时直接报错；默认 `false`，未编译的模块只警告并跳过。
+- 自动去向：
+  - `client.dll`、`server.dll`、`matchmaking.dll`、`matchmaking_ds.dll`、`game_shader_generic*.dll` → `left4dead2\bin\`
+  - 其他所有 DLL → `bin\`
+- 没有自编译的 DLL 继续用零售副本（manifest 标记为 `retail-fallback`），所以可以一个模块一个模块地替换。
+
+### 3.3 全部自编译
+
+把所有已编译模块都列进去（或只列输出 DLL 的模块），例如：
+
+```json
+"modules": [
+  { "path": "game/client",              "configuration": "Release_left4dead2" },
+  { "path": "game/server",              "configuration": "Release_left4dead2" },
+  { "path": "engine",                   "configuration": "Release_left4dead2" },
+  { "path": "filesystem",               "configuration": "Release_left4dead2" },
+  { "path": "materialsystem",           "configuration": "Release_left4dead2" },
+  { "path": "vgui2",                    "configuration": "Release_left4dead2" },
+  { "path": "vguimatsurface",           "configuration": "Release_left4dead2" },
+  { "path": "inputsystem",              "configuration": "Release_left4dead2" },
+  { "path": "soundsystem",              "configuration": "Release_left4dead2" },
+  { "path": "studiorender",             "configuration": "Release_left4dead2" },
+  { "path": "datacache",                "configuration": "Release_left4dead2" },
+  { "path": "vphysics",                 "configuration": "Release_left4dead2" },
+  { "path": "scenefilecache",           "configuration": "Release_left4dead2" },
+  { "path": "tier0",                    "configuration": "Release_left4dead2" },
+  { "path": "vstdlib",                  "configuration": "Release_left4dead2" }
+],
+"dllOverrides": {}
+```
+
+> 模块名以仓库实际目录为准；不确定时先不加 `required`，脚本会打印“module output not found, skipping”。
+
+### 3.4 逐文件覆盖
+
+模块输出目录里混有多个 DLL、或想把某个 DLL 放到非默认位置时用 `dllOverrides`（键是沙箱内相对路径，值是相对 `-ModuleDir` 的源文件）：
+
+```json
+"dllOverrides": {
+  "left4dead2/bin/client.dll": "game/client/Release_left4dead2/client.dll",
+  "bin/engine.dll": "engine/Release_left4dead2/engine.dll",
+  "bin/filesystem_stdio.dll": "filesystem/Release_left4dead2/filesystem_stdio.dll"
+}
+```
+
+键也可以只写文件名（`"client.dll"`），脚本按 3.2 的自动规则决定目录。`dllOverrides` 覆盖同名模块扫描结果；源文件不存在会直接报错。
+
+### 3.5 修改后生效
+
+```powershell
+# 改了 modules / dllOverrides 后，重新收集并覆盖（不需要 -Rebuild，因为 bin 会被重新覆盖）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\run_sandbox.ps1 -NoLaunch
+```
+
+`-Rebuild` 只用于重建 junction/复制零售基线；日常换 DLL 不必重建。
+
+---
+
+## 4. 配置字段
+
+`build\sandbox.json`：
+
+| 字段 | 说明 |
+| --- | --- |
+| `retailDir` | 零售根目录（含 `left4dead2.exe`）。命令行 `-RetailDir` 优先 |
+| `sandboxDir` | 沙箱根目录；相对路径相对**仓库根**。默认 `sandbox` |
+| `moduleDir` | 自编译 DLL 来源根；相对路径相对仓库根。默认 `.` |
+| `assetLink` | `auto` / `symlink` / `hardlink` / `copy`。默认 `auto`（跨卷时 symlink，失败则报错） |
+| `modules` | 模块数组；`[]` = 全零售；缺省该键 = 默认扫 `game/client` |
+| `dllOverrides` | 逐文件覆盖表，优先级最高 |
+| `extraArgs` | 启动参数数组；不含 `-game` 时脚本自动补 `-game left4dead2` |
+
+命令行参数优先于配置。`-AllowAssetCopy` 只在无法创建文件链接时生效，会复制 VPK（约 13.7 GB），默认不复制。
+
+---
+
+## 5. 生成物与验证
+
+### `sandbox_manifest.json`
+
+关键字段：
+
+```json
+{
+  "retailDir": "E:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+  "sandboxDir": "D:\\GITHUB\\left-4-dead-2\\sandbox",
+  "junctions": [ { "path": "left4dead2/sound", "target": "E:\\..." } ],
+  "assetLinks": [ { "path": "left4dead2/pak01_000.vpk", "mode": "symlink", "target": "E:\\..." } ],
+  "dlls": [
+    { "path": "left4dead2/bin/client.dll", "source": "retail-fallback", "sha256": "...", "retailPath": "E:\\..." },
+    { "path": "bin/engine.dll", "source": "self-built", "sha256": "...", "sourcePath": "D:\\...\\engine\\Release_left4dead2\\engine.dll" }
+  ],
+  "dllSummary": { "total": 56, "selfBuilt": 0, "retailFallback": 56 },
+  "launch": { "args": ["-game","left4dead2","-insecure","-novid","-windowed","-console","-condebug"], "pid": 12345 }
+}
+```
+
+每次运行都会重写该文件；`-NoLaunch` 时 `launch.pid` 为 `null`。
+
+### 检查清单
+
+```powershell
+# junction 数量
+(Get-Item .\sandbox\left4dead2\sound).LinkType          # Junction
+(Get-Item .\sandbox\left4dead2\bin).LinkType            # 空 → 真实目录
+Test-Path .\sandbox\left4dead2\pak01_000.vpk            # True（符号链接）
+Test-Path .\sandbox\left4dead2\gameinfo.txt             # True（本地复制）
+
+# 进程存活
+Get-Process left4dead2 | Select-Object Id, StartTime, Path
+
+# 控制台日志（游戏内 `-condebug`）
+Get-Content .\sandbox\left4dead2\console.log -Tail 30
+```
+
+### 零售未被修改的证据
+
+脚本自身不写零售；另外可用 DLL 的时间戳对比：
+
+```powershell
+(Get-Item 'E:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2\bin\client.dll').LastWriteTimeUtc
+```
+
+运行沙箱前后该值应完全一致。
+
+---
+
+## 6. 启动参数
+
+默认：
+
+```
+-game left4dead2 -insecure -novid -windowed -console -condebug
+```
+
+- `-game left4dead2`：必须。让 launcher 使用 `left4dead2` 作为游戏目录（相对沙箱工作目录）。
+- `-insecure`：关闭 VAC/secure 模式，允许加载未签名/自编译 DLL；不能加入 VAC 服务器。沙箱测试必须保留。
+- `-novid`：跳过开场视频，启动更快。
+- `-windowed`：窗口化，便于观察/关闭。
+- `-console`：显示控制台。
+- `-condebug`：把控制台输出写到 `left4dead2\console.log`（相对游戏目录，即沙箱内）。
+
+### 整套自编译 bin（全部 25 个 DLL 都是自编译）时
+
+在默认参数后追加 `-nomenuvid`：
+
+```
+-game left4dead2 -insecure -novid -nomenuvid -windowed -console -condebug
+```
+
+- `-nomenuvid`：让 gameui 跳过 Bink 主菜单影片（`l4dbasepanel.cpp` 里 `InitBackgroundMovie` 直接返回，回退到产品背景图）。
+  不加载零售 2026 版 `valve_avi.dll`——它与 2013 版 tier0/vstdlib 接口 ABI 不兼容，会在主菜单启动阶段
+  以 `valve_avi.dll+0x5b56` → `tier0.dll+0x893f` 崩溃（VEH 日志可复现）。
+- 仓库里没有 valve_avi/Bink SDK 源码（`public\avi` 只有 `iavi.h`/`ibik.h`），因此目前无法自编译出替代实现。
+
+---
+
+## 7. 排障
+
+### 启动前脚本报“Steam is not running”
+
+先启动 Steam 并登录。游戏即使从沙箱启动也会调用 `SteamAPI_Init`；脚本不会尝试登录。
+
+### 启动后 1 秒内退出
+
+脚本会打印 `sandbox\left4dead2\console.log` 的最后 20 行。常见原因：
+
+- Steam 未运行/未登录；
+- 自编译 DLL 与零售引擎 ABI 不匹配（先切回全零售验证沙箱）；
+- 缺 DLL：看 `sandbox\bin` / `left4dead2\bin` 是否有对应文件，manifest 里是否标成 `retail-fallback`；
+- ReShade 的 `d3d9.dll` 与当前环境冲突：可临时删除 `sandbox\d3d9.dll`（脚本下次只在缺失时复制，不会自动补回）；
+- 零售游戏或另一个沙箱实例已在运行：`hl2_singleton_mutex` 只允许一个实例；脚本在重建前会检测并报错。
+
+### 没有 `console.log`
+
+- 确认 `extraArgs` 包含 `-condebug`，且没有在命令行把它覆盖掉；
+- 确认 `sandbox\left4dead2\console.log` 是真实文件而不是 junction（脚本会强制创建本地文件）；
+- 游戏可能在 filesystem 初始化前就退出；这时看 Windows 事件查看器、`sandbox\left4dead2_d3d9.log`（ReShade）、`sandbox\crash_dumps`。
+
+### `Could not create a file link ...`
+
+Windows 默认只允许管理员或开启 Developer Mode 的用户创建符号链接。处理：
+
+1. 设置 → 隐私和安全性 → 开发者选项 → 打开“开发人员模式”；或
+2. 以管理员身份运行 PowerShell；或
+3. 加 `-AllowAssetCopy` 复制 VPK（约 13.7 GB，耗时取决于磁盘）。
+
+### `-Rebuild` 被拒绝
+
+说明沙箱目录非空且没有 `.l4d2-sandbox-marker.json`。确认它不是别的重要目录后，手动删除该目录，或先备份；脚本不会删除“没有标记”的非空目录。
+
+### 修改了配置但 DLL 没变
+
+- 确认 `modules` 里模块路径/配置名正确（默认 `Release_left4dead2`）；
+- 脚本运行日志会打印 `module DLL: ... -> ...` 和 `self-built overlay: ...`；
+- 如果同名 DLL 同时出现在模块扫描和 `dllOverrides`，以后者为准；
+- 用 `Get-Content sandbox\sandbox_manifest.json` 检查 `source` 字段。
+
+### 沙箱占用了多少空间
+
+- `bin` 零售基线约 200 MB；
+- `left4dead2\bin` 约 152 MB（不含 `server.dll.idb`）；
+- `cfg`/`save`/`downloads`/`materials` 约 17 MB；
+- 根 exe/d3d9/ico 约 8 MB；
+- VPK 是符号链接，几乎不占空间。
+
+总计约 0.4 GB。`-AllowAssetCopy` 会额外增加约 13.7 GB。
+
+---
+
+## 8. 已知限制 / 注意
+
+1. **l4n 补丁不在支持范围**：零售 exe 是 l4n 修改版（365 KB），脚本复制的 `left4dead2.exe` 仍是它；`left4neko.dll`、`l4n*.log` 等第三方文件按用户要求忽略。换回官方 exe 后同样可用。
+2. **残余写入风险**：`addons`、`sound`、`resource`、`scenes`、`maps` 等仍是 junction。正常启动/进主菜单不会写它们；但如果在沙箱里订阅/下载 Workshop 或让游戏生成某些缓存，个别路径可能落回零售。严格只读场景可后续把这些目录也改成“真实目录 + 逐子项 junction”。
+3. **`-insecure`**：不能连 VAC 服务器；这是沙箱加载自编译 DLL 的代价。
+4. **单实例**：`hl2_singleton_mutex` 是全局的，零售游戏和沙箱不能同时运行。
+5. **Steam 云/成就**：沙箱仍使用同一个 Steam 帐号与 appid 550，可能影响云存档/成就记录；建议测试用小号或离线模式。
+6. **零售更新**：零售更新后建议 `-Rebuild` 刷新基线（`bin`、`cfg`、根文件、VPK 链接目标）；不重建时脚本会按“零售更新则覆盖”的规则复制较新的 bin，但根级本地文件只在缺失时复制。
+7. **零售 2026 模块不能和 2013 源码混用**：零售 `bin`/`left4dead2\bin` 里的 DLL 是按新接口编译的，和本仓库快照的 tier0/vstdlib/engine 存在 ABI 差异。典型表现：零售 `valve_avi.dll` 调自编译 tier0 崩溃；零售 `matchmaking.dll` 缺 `CreateDisposableKeyValuesSystem` 导出；零售 `shaderapidx9.dll` 在 `CStdMemAlloc::InternalFree` 里崩溃。因此“整套自编译 bin”要么全换，要么保持零售基线不动。
+8. **Bink/QuickTime 影片**：见 6.1，整套自编译时必须 `-nomenuvid`；仓库没有 `valve_avi` 源码，也不应加载零售 `valve_avi.dll`。
+9. **Speex 语音编解码**：`engine\voice_codecs\speex` 原先链接 2013 预编译的 `source\win32\libspeex\Release\libspeex.lib`，它按 /MD 编译、与 /MT 的 `vaudio_speex.dll` CRT 不同；`Voice_Init` 每次开局都会触发 `speex_warning_int` → `fprintf(stderr)` 崩溃（VEH 栈：`speex_warning_int+0x19` → `_lock_file`）。现已改为从 `source\libspeex\*.c` 源码编译进 `vaudio_speex.dll`。如果仍然崩溃，可临时加 `+voice_enable 0` 规避。
+
+---
+
+## 9. 崩溃日志（VEH + dbghelp 符号）
+
+自编译的 `tier0.dll` 在 `DllMain` 里安装了一个 first-chance VEH（`tier0\veh_crashlog.cpp`），把崩溃写到沙箱根目录：
+
+- `veh_crash.log`：每次异常一行 `[veh] #N thread=... code=... addr=... at 模块+偏移`，随后是 32 帧原始栈；
+  致命异常（`0xC0000005`/`0xC00000FD`/`0xC0000409` 等）还会追加 `[veh] #N symbols:` 段，用 dbghelp
+  解析成 `模块+偏移 函数+位移 [源文件:行号]`。
+- `veh_crash_<pid>_<n>.dmp`：前 3 个致命异常各写一个 minidump（可用 WinDbg/VS 打开）。
+
+符号来源：`run_sandbox.ps1` 会把每个自编译 DLL 对应的 PDB 复制到
+`bin\symbols\`、`left4dead2\bin\symbols\`（对应 DLL 旁边的 `symbols` 子目录）；VEH 的 dbghelp 搜索路径是
+`<exe 目录>;<exe>\symbols;<exe>\bin\symbols;<exe>\left4dead2\bin\symbols`，可用环境变量 `L4D2_PDB_PATH`
+在路径最前面追加自定义 PDB 目录。
+
+`0x40010006`（`DBG_PRINTEXCEPTION_C`，输出调试字符串）和 `0x406D1388`（设置线程名）也会被记录，但属于正常噪声，
+不做符号化；真正的崩溃看 `code=0xc0000xxx` 的条目。

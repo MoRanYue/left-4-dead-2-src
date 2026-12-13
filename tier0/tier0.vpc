@@ -165,6 +165,7 @@ $Project "tier0"
 		$File	"vcrmode.cpp"			[$WIN32||$POSIX]
 		$File	"vprof.cpp"
 		$File	"win32consoleio.cpp"	[$WIN32]
+		$File	"veh_crashlog.cpp"		[$WIN32]
 
 		$Folder	"dlmalloc"
 		{

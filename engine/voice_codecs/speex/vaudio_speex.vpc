@@ -31,6 +31,43 @@ $Project "vaudio_speex"
 		$File "voiceencoder_speex.cpp"
 	}
 
+	// Build libspeex from the in-tree sources instead of linking the 2013
+	// prebuilt lib: that lib was built against a different CRT/mode layout and
+	// crashes inside speex's warning fprintf (stderr FILE mismatch) when it is
+	// linked into this /MT DLL.
+	$Folder	"Speex Sources" [$WIN32]
+	{
+		$File "source\libspeex\bits.c"
+		$File "source\libspeex\cb_search.c"
+		$File "source\libspeex\exc_10_16_table.c"
+		$File "source\libspeex\exc_10_32_table.c"
+		$File "source\libspeex\exc_20_32_table.c"
+		$File "source\libspeex\exc_5_256_table.c"
+		$File "source\libspeex\exc_5_64_table.c"
+		$File "source\libspeex\exc_8_128_table.c"
+		$File "source\libspeex\filters.c"
+		$File "source\libspeex\gain_table.c"
+		$File "source\libspeex\gain_table_lbr.c"
+		$File "source\libspeex\hexc_10_32_table.c"
+		$File "source\libspeex\hexc_table.c"
+		$File "source\libspeex\high_lsp_tables.c"
+		$File "source\libspeex\lpc.c"
+		$File "source\libspeex\lsp.c"
+		$File "source\libspeex\lsp_tables_nb.c"
+		$File "source\libspeex\ltp.c"
+		$File "source\libspeex\math_approx.c"
+		$File "source\libspeex\misc.c"
+		$File "source\libspeex\modes.c"
+		$File "source\libspeex\nb_celp.c"
+		$File "source\libspeex\quant_lsp.c"
+		$File "source\libspeex\sb_celp.c"
+		$File "source\libspeex\speex_callbacks.c"
+		$File "source\libspeex\speex_header.c"
+		$File "source\libspeex\stereo.c"
+		$File "source\libspeex\vbr.c"
+		$File "source\libspeex\vq.c"
+	}
+
 	$Folder	"Header Files"
 	{
 		$File	"$SRCDIR\public\tier1\interface.h"
@@ -40,7 +77,6 @@ $Project "vaudio_speex"
 
 	$Folder	"Link Libraries"
 	{
-		$File "source\win32\libspeex\Release\libspeex.lib" [$WIN32]
 		$File "source\osx\libspeex.a" [$OSX32 || $OSX64]
 		$File "source\linux\libspeex.a" [$LINUXALL]
 	}

@@ -799,7 +799,10 @@ void CStdioFile::FS_setbufsize( unsigned nBytes )
 	{
 		setvbuf( m_pFile, NULL, _IONBF,  0 );
 		// hack to make microsoft stdio not always read one stray byte on odd sized files
+#if _MSC_VER < 1900
+		// the UCRT's FILE is opaque (_iobuf only holds _Placeholder), so this is VC10-CRT only
 		m_pFile->_bufsiz = 1;
+#endif
 	}
 #endif
 }

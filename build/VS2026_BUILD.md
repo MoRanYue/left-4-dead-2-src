@@ -75,13 +75,29 @@ pwsh -File build\build_client_vs2026.ps1 -Clean
 - **资产**：仓库 0 个 `vpk/bsp/mdl/vmt/vtx/wav/mp3`，要真正进游戏必须用零售安装的
   `left4dead2\*.vpk`。
 - **vphysics**：只有 `public/vphysics` 接口头，无 Havok/IPION 源码，物理引擎无法从本仓库构建。
-- **退出崩溃**：`CreateInterface` 成功后，进程退出触发 client.dll 卸载时访问违例
-  （静态析构/内存分配器层面），实际进游戏前需要排查。
+- **独立加载器退出崩溃**：单独用 `LoadLibrary` + `CreateInterface` 测试时，进程退出阶段
+  client.dll 卸载会访问违例；整套游戏启动时不出现，属于测试脚手架层面的现象。
 
-## 下一步建议
+## 完整自编译 bin（2026-12 追加）
 
-1. 同样方法构建 `engine`、`materialsystem`、`shaderapidx9`、`vgui2` 等工程，
-   拼出与零售 `bin\` 对应的自编译 DLL 组合；
-2. 备份零售 `left4dead2\bin\client.dll` 后换成自编译版本，用 `-insecure` 起游戏实测；
-3. 若要彻底摆脱 VC10 预编译库，优先用本树源码重建 `tier0/1/2/3`、`vstdlib`、
-   `vgui_controls`、`mathlib` 等库（源码都在），这样就不需要影子库补丁。
+`client.dll` 之后，本目录又补齐了整套可玩模块，脚本都在 `build\`：
+
+- `build_module.ps1`：通用构建器（VPC 生成 → 打补丁 → MSBuild），对 25 个自编译 DLL 逐模块生效；
+- `run_sandbox.ps1`：按 `sandbox.json` 搭沙箱并从零售目录启动，零售安装只读（junction + 拷贝）；
+- `SANDBOX.md`：沙箱原理、启动参数、排障与已知限制。
+
+已构建的 25 个 DLL 包括 `client`、`server`、`engine`、`tier0`、`tier1`、`vstdlib`、
+`materialsystem`、`shaderapidx9`、`shaderapiempty`、`stdshader_dx9`、`stdshader_dbg`、
+`studiorender`、`datacache`、`filesystem_stdio`、`inputsystem`、`launcher`、`vgui2`、
+`vgui_controls`、`vguimatsurface`、`gameui`、`vscript`、`matchmaking`、`serverbrowser`、
+`soundsystem`、`vaudio_speex` 等（以 `build\selfbin` 为准）。
+
+实测结果：全部自编译 DLL + 零售资产，可进主菜单并载入 `c1m1_hotel`（含声音）。
+需要 `-nomenuvid` 跳过 Bink 主菜单影片，原因见 `SANDBOX.md` 第 6.1 节。
+
+## 仍未覆盖的模块
+
+- `vphysics`：无源码（Havok/IPION），继续用零售 DLL；
+- `valve_avi`（Bink）：无源码与 Bink SDK，不能自编译；整套自编译时靠 `-nomenuvid` 绕开；
+- `mdllib`、`unitlib`、`chromehtml`、`shaderapivk`/`shaderapidx10`：源码无对应实现，
+  用零售 DLL 或保持不加载。

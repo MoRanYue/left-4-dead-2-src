@@ -1613,7 +1613,7 @@ CON_COMMAND( version, "Print version info string." )
 {
 	ConMsg( "Version %s (%s)\n", GetHostVersionString(), GetHostProductString() );
 	ConMsg( "Network Version %s\n", GetNetworkVersionString() );
-	ConMsg( "Exe build: "__TIME__" "__DATE__" (%i) (%i)\n", build_number(), GetSteamAppID() );
+	ConMsg( "Exe build: %s %s (%i) (%i)\n", __TIME__, __DATE__, build_number(), GetSteamAppID() );
 }
 
 

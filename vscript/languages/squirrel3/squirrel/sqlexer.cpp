@@ -10,6 +10,12 @@
 #include "sqlexer.h"
 #if defined(VSCRIPT_DLL_EXPORT) || defined(VSQUIRREL_TEST)
 #include "memdbgon.h"
+// MSVC 14.5x: <exception> pulls in <crtdbg.h> (via yvals.h/__msvc_doom_core.hpp), so
+// tier0/memdbgon.h takes its "crtdbg.h already included" branch and never reaches
+// memalloc.h, leaving MEM_ALLOC_CREDIT_ undefined. Release builds expand it to a no-op.
+#ifndef MEM_ALLOC_CREDIT_
+#define MEM_ALLOC_CREDIT_(tag) ((void)0)
+#endif
 #endif
 
 #ifdef _UINCODE

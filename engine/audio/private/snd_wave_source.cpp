@@ -33,7 +33,7 @@
 extern ConVar snd_async_spew_blocking;
 extern float realtime;
 ConVar snd_async_minsize("snd_async_minsize", "262144");
-static ConVar snd_prefetch_common( "snd_prefetch_common", "1", FCVAR_RELEASE, "Prefetch common sounds from directories specified in "SOUND_PREFETCH_FILE );
+static ConVar snd_prefetch_common( "snd_prefetch_common", "1", FCVAR_RELEASE, "Prefetch common sounds from directories specified in " SOUND_PREFETCH_FILE );
 
 // #define DEBUG_CHUNKS
 

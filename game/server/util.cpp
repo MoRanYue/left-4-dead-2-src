@@ -3148,7 +3148,7 @@ bool UTIL_IsGroundLevel( float radius, const Vector &position, float hullHeight,
 			const float maxZDelta = 10.0f;
 			for( j = 0; j<samples; ++j )
 			{
-				if ( i != j && abs( result[i].endpos.z - result[j].endpos.z ) > maxZDelta )
+				if ( i != j && fabs( result[i].endpos.z - result[j].endpos.z ) > maxZDelta )
 				{
 					return false;
 				}

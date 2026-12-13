@@ -1842,7 +1842,7 @@ void RMP_Init( rmp_t *prmp, float ramptime, int initval, int targetval, bool bEn
 	// init fixed point iterator to iterate along the height of the ramp 'rise'
 	// always iterates from 0..'rise', increasing in value
 
-	POS_ONE_Init( &prmp->ps, ABS( rise ), ABS((float) rise) / ((float) run) );
+	POS_ONE_Init( &prmp->ps, ABS( rise ), fabsf( (float) rise ) / ((float) run) );
 	
 	prmp->yprev = initval;
 	prmp->initval = initval;
@@ -3660,7 +3660,7 @@ ptc_t * PTC_Alloc( float timeslice, float timexfade, float fstep )
 
 	// get size of region to cut or duplicate
 
-	tcutdup = abs((fstep - 1.0) * timeslice);
+	tcutdup = fabsf( (fstep - 1.0f) * timeslice );
 
 	// to prevent buffer overruns:
 

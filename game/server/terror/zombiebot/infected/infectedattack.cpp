@@ -892,8 +892,8 @@ ZombieActionResult PunchVictim::Update( Infected *me, float interval )
 						Vector mins, maxs;
 						victim->CollisionProp()->WorldSpaceSurroundingBounds( &mins, &maxs );
 						
-						float xSize = abs( maxs.x - mins.x );
-						float ySize = abs( maxs.y - mins.y );
+						float xSize = fabs( maxs.x - mins.x );
+						float ySize = fabs( maxs.y - mins.y );
 						
 						Vector target = me->GetPosition();
 						const float farAway = 1000.0f;

@@ -81,6 +81,8 @@ static bool g_bDisableAsserts = false;
 // -------------------------------------------------------------------------------- //
 
 #if defined(_WIN32) && !defined(STATIC_TIER0)
+extern "C" void VEH_Install();
+
 BOOL WINAPI DllMain(
   HINSTANCE hinstDLL,  // handle to the DLL module
   DWORD fdwReason,     // reason for calling function
@@ -88,6 +90,13 @@ BOOL WINAPI DllMain(
 )
 {
 	g_hTier0Instance = hinstDLL;
+
+	if ( fdwReason == DLL_PROCESS_ATTACH )
+	{
+		// Catch first-chance faults even when a later handler (breakpad) swallows them.
+		VEH_Install();
+		DisableThreadLibraryCalls( hinstDLL );
+	}
 	return true;
 }
 #endif
@@ -580,4 +589,3 @@ DBG_INTERFACE bool DoNewAssertDialog( const tchar *pFilename, int line, const tc
 
 	return g_bBreak;
 }
-

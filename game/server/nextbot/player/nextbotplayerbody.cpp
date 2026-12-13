@@ -135,7 +135,7 @@ void PlayerBody::Upkeep( void )
 	bool isSteady = true;
 
 	float actualPitchRate = AngleDiff( currentAngles.x, m_priorAngles.x );
-	if ( abs( actualPitchRate ) > NextBotHeadAimSteadyMaxRate.GetFloat() * deltaT )
+	if ( fabs( actualPitchRate ) > NextBotHeadAimSteadyMaxRate.GetFloat() * deltaT )
 	{
 		isSteady = false;
 	}
@@ -143,7 +143,7 @@ void PlayerBody::Upkeep( void )
 	{
 		float actualYawRate = AngleDiff( currentAngles.y, m_priorAngles.y );
 
-		if ( abs( actualYawRate ) > NextBotHeadAimSteadyMaxRate.GetFloat() * deltaT )
+		if ( fabs( actualYawRate ) > NextBotHeadAimSteadyMaxRate.GetFloat() * deltaT )
 		{
 			isSteady = false;
 		}
