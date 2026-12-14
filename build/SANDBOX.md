@@ -379,9 +379,11 @@ Windows 默认只允许管理员或开启 Developer Mode 的用户创建符号�
 1. 系统 D3D9：把 `sandbox\d3d9.dll` 临时改名为 `d3d9.dll.dxvk_off`；
 2. 零售自带的 **DXVK 3.0.2**（`d3d9.dll` 在沙箱根时默认走它，日志 `left4dead2_d3d9.log`）。
 
-已知瑕疵：自编译 `valve_avi` 播放主菜单影片时，640x480 窗口右侧约 1/8 与右上角会出现洋红棋盘格
-（程序化纹理未覆盖区域上屏）；零售 `valve_avi.dll` 无此现象。属观感问题，不影响进地图游玩，
-后续可改为按影片实际尺寸建 NPOT 纹理，或让 UI 严格使用 `GetTexCoordRange()`。
+已知瑕疵（已修复）：自编译 `valve_avi` 播放主菜单影片时，640x480 窗口右侧约 1/8 与右上角
+曾出现洋红棋盘格。根因是程序化纹理只填充了影片矩形、其余 texel 未初始化，UI 却按 0..1
+采样。`avi\bik.cpp` 的 `RegenerateTextureBits` 现在填满整张纹理（视频区 memcpy，行尾与
+底部补零），纹理恢复 `NextPow2` 尺寸；修复后 `fin_menu.jpg` / `fin_map.jpg` 洋红像素
+0/19200，与零售 `valve_avi.dll` 观感一致。
 
 本轮验证前后对零售目录做过 Steam「验证游戏文件完整性」，上述结果复现；除沙箱写入的
 `left4dead2\screenshots` 外，零售安装未被修改。
