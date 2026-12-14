@@ -599,6 +599,7 @@ IMPLEMENT_SERVERCLASS_ST(CWeaponSpawn, DT_WeaponSpawn)
 	//--------------------------------------------------------------------------------------------------------
 
 	SendPropInt	( SENDINFO(m_weaponID), 8, 0 ),
+	SendPropFloat( SENDINFO(m_flGlowRange) ),	// 2026 retail addition
 END_SEND_TABLE()
 
 //-----------------------------------------------------------------------------

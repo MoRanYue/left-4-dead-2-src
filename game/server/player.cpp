@@ -8472,9 +8472,9 @@ Reverting temporarily for milestone.
 #endif
 
 		SendPropEHandle(SENDINFO(m_hVehicle)),
-		SendPropEHandle(SENDINFO(m_hLastWeapon)),
 		SendPropEHandle(SENDINFO(m_hUseEntity)),
 		SendPropEHandle( SENDINFO( m_hGroundEntity ), SPROP_CHANGES_OFTEN ),	// TERROR: sending ground entity to everyone - it's useful
+		SendPropEHandle(SENDINFO(m_hLastWeapon)),	// 2026 retail: sent after m_hGroundEntity
 		SendPropEHandle( SENDINFO( m_hElevator ) ),
 		SendPropInt		(SENDINFO(m_iHealth), 16, SPROP_UNSIGNED ),	
 		SendPropInt		(SENDINFO(m_lifeState), 3, SPROP_UNSIGNED ),

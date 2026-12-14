@@ -90,6 +90,12 @@ IMPLEMENT_SERVERCLASS_ST( CBaseButton, DT_BaseButton )
 	SendPropBool( SENDINFO( m_usable ) ),
 END_SEND_TABLE()
 
+// 2026 retail: CScriptBaseButton derives from CBaseButton and sends only its baseclass table.
+IMPLEMENT_SERVERCLASS_ST_NOBASE( CScriptBaseButton, DT_ScriptBaseButton )
+	SendPropDataTable( "baseclass", 0, &REFERENCE_SEND_TABLE( DT_BaseButton ), SendProxy_DataTableToDataTable ),
+END_SEND_TABLE()
+
+
 
 void CBaseButton::Precache( void )
 {

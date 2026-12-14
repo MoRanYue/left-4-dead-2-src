@@ -73,6 +73,7 @@ protected:
 	int m_itemCount;
 	int m_initialItemCount;
 	CNetworkVar( int, m_weaponID );
+	CNetworkVar( float, m_flGlowRange );	// 2026 retail addition
 
 	float m_flFlowDistance;
 	bool m_bConverted;

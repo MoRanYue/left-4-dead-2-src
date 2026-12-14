@@ -72,6 +72,8 @@ static bool PrintableName( const std::string &s )
 	return true;
 }
 
+static bool g_dump = false;
+
 struct SendTableInfo
 {
 	uint32_t addr = 0;
@@ -141,6 +143,7 @@ static bool ComputeCRC( Reader &rd, uint32_t modBase, uint32_t modSize,
 
 		crc = CRC32_Buf( crc, st.name.c_str(), st.name.size() );
 		uint32_t nProps = st.nProps;
+		if ( g_dump ) printf( "T\t%s\t%u\n", st.name.c_str(), st.nProps );
 		crc = CRC32_Buf( crc, &nProps, 4 );
 
 		for ( uint32_t i = 0; i < st.nProps; i++ )
@@ -176,6 +179,7 @@ static bool ComputeCRC( Reader &rd, uint32_t modBase, uint32_t modSize,
 			crc = CRC32_Buf( crc, pname.c_str(), pname.size() );
 			crc = CRC32_Buf( crc, &flags, 4 );
 
+			std::string extra;
 			if ( type == 6 /* DPT_DataTable */ )
 			{
 				SendTableInfo nested;
@@ -185,6 +189,7 @@ static bool ComputeCRC( Reader &rd, uint32_t modBase, uint32_t modSize,
 					return false;
 				}
 				crc = CRC32_Buf( crc, nested.name.c_str(), nested.name.size() );
+				extra = nested.name;
 			}
 			else if ( excludePtr != 0 )
 			{
@@ -195,17 +200,22 @@ static bool ComputeCRC( Reader &rd, uint32_t modBase, uint32_t modSize,
 					return false;
 				}
 				crc = CRC32_Buf( crc, ex.c_str(), ex.size() );
+				extra = "EX:" + ex;
 			}
 			else if ( type == 5 /* DPT_Array */ )
 			{
 				crc = CRC32_Buf( crc, &elems, 4 );
+				extra = "ARR";
 			}
 			else
 			{
 				crc = CRC32_Buf( crc, &low, 4 );
 				crc = CRC32_Buf( crc, &high, 4 );
 				crc = CRC32_Buf( crc, &bits, 4 );
+				extra = "-";
 			}
+			if ( g_dump )
+				printf( "P\t%s\t%u\t%u\t%u\t%u\t%.9g\t%.9g\t%s\n", pname.c_str(), type, bits, flags, elems, low, high, extra.c_str() );
 		}
 	}
 
@@ -215,6 +225,7 @@ static bool ComputeCRC( Reader &rd, uint32_t modBase, uint32_t modSize,
 
 int main( int argc, char **argv )
 {
+	for ( int a = 1; a < argc; a++ ) if ( strcmp( argv[a], "--dump" ) == 0 ) g_dump = true;
 	if ( argc < 3 )
 	{
 		printf( "usage: %s <pid> <module-substring>\n", argv[0] );

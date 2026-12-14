@@ -60,7 +60,7 @@ public:
 	
 	enum
 	{
-		MAX_PROXY_RESULTS = 64
+		MAX_PROXY_RESULTS = 256
 	};
 
 	// These point at the various values that the proxies returned. They are setup once, then 

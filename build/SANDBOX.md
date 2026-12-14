@@ -1,4 +1,4 @@
-﻿# L4D2 沙箱启动（零售安装只读复用）
+# L4D2 沙箱启动（零售安装只读复用）
 
 本文说明 `build/run_sandbox.ps1` 的用法、目录布局、切换自编译 DLL 的方式和常见排障。目标是**不改动零售安装**（`E:\SteamLibrary\steamapps\common\Left 4 Dead 2`）的前提下，让引擎从沙箱目录加载 DLL 和资产。
 
@@ -614,8 +614,49 @@ scdump.exe <pid> left4dead2\bin\server.dll <out.json>
 我们在第 13 节已经给客户端加过 `C_ScriptBaseButton`；**服务端**还缺同名类，需要补上才能让
 自编译服的类 id 与零售服对齐）。
 
-### 15.3 剩余差异
+### 15.3 现状（更新）
 
-类清单对齐后，属性级差异仍在（`m_nModelIndex` 11→12 bit、`m_bWaterSlowdownEnabled`、
-`m_flGlowRange`、`m_hLastWeapon` 位置等，见第 13 节），CRC 也仍不同；要完全对齐还需要
-逐表逐属性同步。`scdump` 与两份 JSON 作为后续工作的基线保留。
+类清单对齐后，属性级差异已在第 16 节补齐：服务端补了 `CScriptBaseButton`、`m_flGlowRange`，
+`m_hLastWeapon` 迁移到 `DT_BasePlayer`，`DT_EffectData.m_nAttachmentIndex` 去掉 `SPROP_UNSIGNED`，
+模型索引 12 bit；`SendTable_GetCRC()` 已与 2026 零售服一致（0x7FEFF16D）。`scdump` 与两份 JSON
+作为基线保留。
+
+## 16. 2026 零售服联机实验：CRC 对齐、proxy 上限与 Steam 认证（2026-12-14）
+
+目标：让自编译客户端（2013 快照、VS2026 构建）加入零售 2026 专用服务器（srcds.exe，Build 10097）。
+
+### 16.1 已完成
+
+- **SendTable CRC 对齐**：`build\ghidra\crcdump.exe --dump` 逐字段（表名/属性名/type/bits/flags/
+  元素数/嵌套表/low/high/顺序）对比自编译服与零售服，修完最后一处属性顺序后，
+  自编译 `SendTable_GetCRC()` = **0x7FEFF16D**，与零售 2026 完全相同（278 表）。
+- **客户端自行初始化 SendTable**：`engine\client.cpp` 在 `SendClientInfo` 时若 `SendTable_GetNum()==0`
+  且已加载 server.dll，则 `SV_InitSendTables(serverGameDLL->GetAllServerClasses())`，不再依赖服务端
+  下发 ClassInfo（2026 服在 `sv_sendtables=0` 下不下发，见第 14 节）。
+- **proxy 上限**：`engine\dt_stack.h` 的 `MAX_PROXY_RESULTS` 64 → 256。2026 的 `DT_BasePlayer` 层级
+  超过 2013 的 64 上限，否则 `RecvTable_CreateDecoders` 报
+  `Too many proxies for datatable DT_BasePlayer.`。
+- 服务端补齐：`game\server\buttons.*` 的 `CScriptBaseButton`/`DT_ScriptBaseButton`、
+  `game\server\terror\itemweaponspawn.*` 的 `m_flGlowRange`。
+
+### 16.2 实测结果（零售 srcds，23462 端口，`+sv_lan 1`，地图 c2m1_highway）
+
+- 客户端连上、收到 ServerInfo（Build 10097），下载 lightmaps 与 `downloads/bc72567e.dat`，
+  进入 `Receiving uncompressed update from server`；
+- 服务端日志：`Client "..." connected` → `STEAMAUTH: Client ... received failure code 8` →
+  `Dropped ... (No Steam logon)`，每轮连接都如此；`+sv_lan 1`、客户端去掉 `-insecure` 均无效。
+
+### 16.3 结论
+
+- 协议层已推进到 signon 实体数据阶段，但剩余硬门槛是 **Steam 认证票据**：自编译客户端的
+  2013 版 `engine/steamclient` 拿到的 ticket 被 2026 后端判为无效（failure code 8），
+  这需要 Valve 签名的 ticket，无法靠客户端改代码绕过。
+- 因此"自编译客户端进零售 2026 服"目前不可行；自编译客户端与自编译专用服务器（同版本）
+  联机不受此限。
+- 下一步若继续：实体/字符串表差异仍需对齐（本次已到 signon 数据阶段，尚未解包完）。
+
+### 16.4 工具
+
+- `build\ghidra\crcdump.cpp`：`crcdump.exe <pid> <module>` 打印 CRC/表数；`--dump` 输出逐字段文本。
+- `build\ghidra\compare_crc_fields.ps1`：两份 dump 的字段级 diff。
+- `build\ghidra\scdump.cpp`：ServerClass 列表（第 15 节）。

@@ -99,6 +99,18 @@ protected:
 	CNetworkVar( bool, m_usable );
 };
 
+//-----------------------------------------------------------------------------
+// 2026 retail addition: a script-driven button whose send table only carries the
+// CBaseButton baseclass table (DT_ScriptBaseButton in the retail build).
+//-----------------------------------------------------------------------------
+class CScriptBaseButton : public CBaseButton
+{
+public:
+	DECLARE_CLASS( CScriptBaseButton, CBaseButton );
+	DECLARE_SERVERCLASS();
+};
+
+
 
 //
 // Rotating button (aka "lever")

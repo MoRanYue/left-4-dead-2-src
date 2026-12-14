@@ -54,3 +54,6 @@ build/ghidra/*.fidb
 build/ghidra/retail_server.dll
 build/ghidra/*.log
 build/srcds_ctl.txt
+build/ghidra/crc_dump*.txt
+build/ghidra/sendtables_2013_new.json
+
