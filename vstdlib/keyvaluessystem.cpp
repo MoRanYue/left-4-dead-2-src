@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright ?1996-2005, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //
@@ -99,6 +99,11 @@ static CKeyValuesSystem g_KeyValuesSystem;
 IKeyValuesSystem *KeyValuesSystem()
 {
 	return &g_KeyValuesSystem;
+}
+
+IKeyValuesSystem *CreateDisposableKeyValuesSystem()
+{
+	return new CKeyValuesSystem();
 }
 
 //-----------------------------------------------------------------------------

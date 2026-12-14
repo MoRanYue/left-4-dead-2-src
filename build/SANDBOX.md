@@ -327,8 +327,9 @@ Windows 默认只允许管理员或开启 Developer Mode 的用户创建符号�
 5. **Steam 云/成就**：沙箱仍使用同一个 Steam 帐号与 appid 550，可能影响云存档/成就记录；建议测试用小号或离线模式。
 6. **零售更新**：零售更新后建议 `-Rebuild` 刷新基线（`bin`、`cfg`、根文件、VPK 链接目标）；不重建时脚本会按“零售更新则覆盖”的规则复制较新的 bin，但根级本地文件只在缺失时复制。
 7. **零售 2026 模块不能和 2013 源码混用**：零售 `bin`/`left4dead2\bin` 里的 DLL 是按新接口编译的，和本仓库快照的 tier0/vstdlib/engine 存在 ABI 差异。典型表现：零售 `valve_avi.dll` 调自编译 tier0 崩溃；零售 `matchmaking.dll` 缺 `CreateDisposableKeyValuesSystem` 导出；零售 `shaderapidx9.dll` 在 `CStdMemAlloc::InternalFree` 里崩溃。因此“整套自编译 bin”要么全换，要么保持零售基线不动。
-8. **Bink/QuickTime 影片**：见 6.1，整套自编译时必须 `-nomenuvid`；仓库没有 `valve_avi` 源码，也不应加载零售 `valve_avi.dll`。
+8. **Bink 影片 / `valve_avi`**：仓库没有 Valve 的 `valve_avi` 源码，但 `public\avi\ibik.h` 接口完整，现已按接口自行实现（`avi\valve_avi.vpc`，驱动零售自带 `binkw32.dll`），整套自编译时**不再需要 `-nomenuvid`**。不要加载零售 `valve_avi.dll`（2026 版，和 2013 快照的 tier0/CRT 不兼容）。6.1 里的 `-nomenuvid` 仍可作为排障开关。
 9. **Speex 语音编解码**：`engine\voice_codecs\speex` 原先链接 2013 预编译的 `source\win32\libspeex\Release\libspeex.lib`，它按 /MD 编译、与 /MT 的 `vaudio_speex.dll` CRT 不同；`Voice_Init` 每次开局都会触发 `speex_warning_int` → `fprintf(stderr)` 崩溃（VEH 栈：`speex_warning_int+0x19` → `_lock_file`）。现已改为从 `source\libspeex\*.c` 源码编译进 `vaudio_speex.dll`。如果仍然崩溃，可临时加 `+voice_enable 0` 规避。
+10. **`vstdlib` 额外导出**：零售 2026 的 `vstdlib.dll` 有 `CreateDisposableKeyValuesSystem`（2013 快照没有），零售 `matchmaking.dll` 会导入它。本仓库的 `vstdlib\keyvaluessystem.cpp` 已补上一个等价实现，避免和零售侧模块交叉加载时报“无法定位程序输入点”。
 
 ---
 
@@ -348,3 +349,39 @@ Windows 默认只允许管理员或开启 Developer Mode 的用户创建符号�
 
 `0x40010006`（`DBG_PRINTEXCEPTION_C`，输出调试字符串）和 `0x406D1388`（设置线程名）也会被记录，但属于正常噪声，
 不做符号化；真正的崩溃看 `code=0xc0000xxx` 的条目。
+
+---
+
+## 10. 整套自编译 bin 最终验证（2026-12-14）
+
+自编译 DLL 共 26 个（`build\selfbin\Release_left4dead2`）：`client`、`server`、`engine`、
+`tier0`、`tier1`、`vstdlib`、`materialsystem`、`shaderapidx9`、`shaderapiempty`、
+`stdshader_dx9`、`stdshader_dbg`、`studiorender`、`datacache`、`filesystem_stdio`、
+`inputsystem`、`launcher`、`vgui2`、`vgui_controls`、`vguimatsurface`、`gameui`、`vscript`、
+`matchmaking`、`serverbrowser`、`soundsystem`、`vaudio_speex`、`valve_avi`。
+
+启动（**不需要 `-nomenuvid`**）：
+
+```powershell
+.\build\run_sandbox.ps1 -Launch -Args '-game','left4dead2','-insecure','-novid','-windowed','-condebug','-netconport','27666'
+```
+
+验证方法：`-netconport 27666` 是 `engine\netconsole.cpp` 的网络控制台，TCP 连上后可直接发
+`status`/`jpeg`/`screenshot`。桌面 `CopyFromScreen` 对 D3D 窗口经常只能抓到白屏，
+**游戏内 `jpeg` 才是可靠判据**。实测抓到的画面：
+
+- 主菜单（含背景影片、L4D2 logo、"insecure" 警告框）：`sandbox\left4dead2\screenshots\menu_fix.jpg`；
+- 地图 `c1m1_hotel`（手枪视角、HUD、中文字幕、三 bot）：`sandbox\left4dead2\screenshots\shot1.jpg`、
+  `sandbox\left4dead2\screenshots\dxvk1.jpg`。
+
+渲染后端两条路径都验证过：
+
+1. 系统 D3D9：把 `sandbox\d3d9.dll` 临时改名为 `d3d9.dll.dxvk_off`；
+2. 零售自带的 **DXVK 3.0.2**（`d3d9.dll` 在沙箱根时默认走它，日志 `left4dead2_d3d9.log`）。
+
+已知瑕疵：自编译 `valve_avi` 播放主菜单影片时，640x480 窗口右侧约 1/8 与右上角会出现洋红棋盘格
+（程序化纹理未覆盖区域上屏）；零售 `valve_avi.dll` 无此现象。属观感问题，不影响进地图游玩，
+后续可改为按影片实际尺寸建 NPOT 纹理，或让 UI 严格使用 `GetTexCoordRange()`。
+
+本轮验证前后对零售目录做过 Steam「验证游戏文件完整性」，上述结果复现；除沙箱写入的
+`left4dead2\screenshots` 外，零售安装未被修改。

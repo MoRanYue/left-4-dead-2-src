@@ -82,22 +82,22 @@ pwsh -File build\build_client_vs2026.ps1 -Clean
 
 `client.dll` 之后，本目录又补齐了整套可玩模块，脚本都在 `build\`：
 
-- `build_module.ps1`：通用构建器（VPC 生成 → 打补丁 → MSBuild），对 25 个自编译 DLL 逐模块生效；
+- `build_module.ps1`：通用构建器（VPC 生成 → 打补丁 → MSBuild），对 26 个自编译 DLL 逐模块生效；
 - `run_sandbox.ps1`：按 `sandbox.json` 搭沙箱并从零售目录启动，零售安装只读（junction + 拷贝）；
 - `SANDBOX.md`：沙箱原理、启动参数、排障与已知限制。
 
-已构建的 25 个 DLL 包括 `client`、`server`、`engine`、`tier0`、`tier1`、`vstdlib`、
+已构建的 26 个 DLL 包括 `client`、`server`、`engine`、`tier0`、`tier1`、`vstdlib`、
 `materialsystem`、`shaderapidx9`、`shaderapiempty`、`stdshader_dx9`、`stdshader_dbg`、
 `studiorender`、`datacache`、`filesystem_stdio`、`inputsystem`、`launcher`、`vgui2`、
 `vgui_controls`、`vguimatsurface`、`gameui`、`vscript`、`matchmaking`、`serverbrowser`、
-`soundsystem`、`vaudio_speex` 等（以 `build\selfbin` 为准）。
+`soundsystem`、`vaudio_speex`、`valve_avi` 等（以 `build\selfbin` 为准）。
 
-实测结果：全部自编译 DLL + 零售资产，可进主菜单并载入 `c1m1_hotel`（含声音）。
-需要 `-nomenuvid` 跳过 Bink 主菜单影片，原因见 `SANDBOX.md` 第 6.1 节。
+实测结果：全部自编译 DLL + 零售资产，可进主菜单、播放 Bink 主菜单影片并载入
+`c1m1_hotel`（含声音、第三人称机器人、中文字幕）。`valve_avi` 已按 `public\avi\ibik.h`
+接口自行实现（`avi\valve_avi.vpc`，见 `SANDBOX.md` 第 8.8 节），不再需要 `-nomenuvid`。
 
 ## 仍未覆盖的模块
 
 - `vphysics`：无源码（Havok/IPION），继续用零售 DLL；
-- `valve_avi`（Bink）：无源码与 Bink SDK，不能自编译；整套自编译时靠 `-nomenuvid` 绕开；
 - `mdllib`、`unitlib`、`chromehtml`、`shaderapivk`/`shaderapidx10`：源码无对应实现，
   用零售 DLL 或保持不加载。

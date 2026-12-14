@@ -1,0 +1,42 @@
+//-----------------------------------------------------------------------------
+//	VALVE_AVI.VPC
+//
+//	Self-built replacement for Valve's Bink/AVI movie module.
+//	Links against the retail binkw32.dll import library (build/thirdparty).
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$Include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories		"$BASE"
+	}
+}
+
+$Project "valve_avi"
+{
+	$Folder	"Source Files"
+	{
+		$File	"bik.cpp"
+		$File	"avi.cpp"
+		$File	"valve_avi.cpp"
+		$File	"bink_api.h"
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"$SRCDIR\public\avi\ibik.h"
+		$File	"$SRCDIR\public\avi\iavi.h"
+	}
+
+	$Folder	"Link Libraries"
+	{
+		$File	"$SRCDIR\lib\public\tier2.lib"			[$WIN32]
+		$File	"$SRCDIR\build\thirdparty\binkw32.lib"	[$WIN32]
+	}
+}

@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright ?1996-2005, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //
@@ -47,6 +47,10 @@ public:
 };
 
 VSTDLIB_INTERFACE IKeyValuesSystem *KeyValuesSystem();
+
+// 2026 patch: post-2013 retail modules (matchmaking etc.) import this symbol;
+// returns a disposable instance instead of the global singleton.
+VSTDLIB_INTERFACE IKeyValuesSystem *CreateDisposableKeyValuesSystem();
 
 // #define KEYVALUESSYSTEM_INTERFACE_VERSION "KeyValuesSystem002"
 

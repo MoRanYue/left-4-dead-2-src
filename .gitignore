@@ -9,6 +9,10 @@ build/staging_*/
 build/set_*/
 build/symbols/
 build/*.log
+build/*.png
+build/*.bak
+build/avitest/
+build/loadtest/
 build/run_*.txt
 build/last_exit.txt
 build/sandbox_manifest.json
