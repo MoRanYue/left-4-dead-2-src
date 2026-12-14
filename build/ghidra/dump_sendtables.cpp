@@ -20,6 +20,7 @@
 #include <vector>
 #include <map>
 #include <algorithm>
+#include <functional>
 
 static HANDLE g_h = NULL;
 static std::vector<uint8_t> g_img;
@@ -192,6 +193,33 @@ int main(int argc, char** argv) {
     // addr -> name map for nested resolution
     std::map<uint32_t, std::string> addrName;
     for (auto& kv : byName) addrName[kv.second.addr] = kv.first;
+
+    // Resolve nested DataTable props whose table struct was not captured by the name scan
+    // (e.g. tables with nProps==0 or non-DT names). Parse the struct directly and insert it.
+    std::function<bool(uint32_t)> addTableByAddr = [&](uint32_t addr)->bool {
+        if (addrName.count(addr)) return true;
+        uint32_t po = Off(addr);
+        if (!InMod(addr) || po + 20 > g_size) return false;
+        uint32_t propsAddr = D(po), nProps = D(po + 4), namePtr = D(po + 8);
+        if (nProps > 4096) return false;
+        std::string nm;
+        if (!ReadStr(namePtr, nm) || nm.empty()) return false;
+        Table t;
+        t.addr = addr; t.name = nm; t.propsAddr = propsAddr; t.nProps = nProps;
+        if (ValidateProps(propsAddr, nProps, &t.props) < (int)nProps) return false;
+        byName[nm] = t;
+        addrName[addr] = nm;
+        return true;
+    };
+    for (int pass = 0; pass < 16; pass++) {
+        bool changed = false;
+        for (auto& kv : byName) {
+            for (auto& pr : kv.second.props) {
+                if (pr.type == 6 && pr.nestedAddr && addTableByAddr(pr.nestedAddr)) changed = true;
+            }
+        }
+        if (!changed) break;
+    }
 
     // Resolve nested tables (prop type 6) and nested-of-nested lazily by name lookup.
     for (auto& kv : byName) {

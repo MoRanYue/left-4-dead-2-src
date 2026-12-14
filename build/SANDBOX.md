@@ -660,3 +660,26 @@ scdump.exe <pid> left4dead2\bin\server.dll <out.json>
 - `build\ghidra\crcdump.cpp`：`crcdump.exe <pid> <module>` 打印 CRC/表数；`--dump` 输出逐字段文本。
 - `build\ghidra\compare_crc_fields.ps1`：两份 dump 的字段级 diff。
 - `build\ghidra\scdump.cpp`：ServerClass 列表（第 15 节）。
+- `build\ghidra\dump_sendtables.cpp` / `analyze_bits.cpp` / `st2013.json` / `st2026.json`：
+  SendTable 运行时 dump 与位流分析工具。
+
+### 16.5 实体增量码流：signon 之后真正的坑（2026-12-14）
+
+绕过 Steam 认证之前先遇到的是**实体旧状态码流解析错位**，证据链：
+
+1. 类列表与表结构已完全一致：自编译服 278 个 `ServerClass`、`SendTable_GetCRC()=0x7FEFF16D`
+   与零售 2026 逐字节一致（第 15、16.1 节），proxy 上限也已放宽到 256。
+2. 在 `RecvTable_MergeDeltas` 的 `NextProp` 处逐次打印旧状态读取器位置后：
+   - 前 79 个属性的名字与位宽与源码逐一吻合（如 idx=426 `m_reloadAltLayerSequence` 12 位）；
+   - 竞争点在 `DT_TerrorPlayer`：idx=470（`m_missionSurvivorDamage`，16 位）→ 479
+     （`m_missionPillsUsed`，32 位）都正常，随后按 2013 规则读 13 位得 nRead=480，
+     于是 `prop = 1 + 480 + 479 = 960 > 573`，`CopyPropState` 越界崩溃。
+3. 该 13 位码本身是合法的 2013 `WritePropIndex(480)` 编码（flag0 + 7 位 0b0100000 触发
+   case64 + 4 位 15），说明 2026 在这里写的**语义**与 2013 的 delta 不同（或值的位宽/起始
+   位置不同导致错位），而不是码表差异。
+4. 已排除的假设：全局"绝对索引"（`DT_World` 立刻越界 idx=4064）、仅 TerrorPlayer 绝对
+   （越过 480 后另一实体在 idx=1018 越界）、以及"skip 分支"路径（该分支探针无输出，
+   960 来自 while 分支）。
+5. 结论：2026 的实体增量编码与 2013 不兼容，且不是单点可修；要真正联机需要
+   （a）逆向 2026 的增量码流格式，或（b）放弃"老客户端进新服"，只做"自编译客户端 +
+   自编译专用服"。本项目停在（b），第 16.2/16.3 节已说明 Steam 票据是另一道硬门槛。
