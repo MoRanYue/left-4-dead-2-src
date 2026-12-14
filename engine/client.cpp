@@ -232,6 +232,12 @@ void CClientState::SendClientInfo( void )
 		Msg( "[sendtable] client init: tables=%d crc=%08X\n", SendTable_GetNum(), SendTable_GetCRC() );
 	}
 	info.m_nSendTableCRC = SendTable_GetCRC();
+	// 2026-retail compatibility: allow overriding the advertised CRC (experiment).
+	{
+		const char *pCrcOverride = getenv( "L4D2_SENDTABLE_CRC" );
+		if ( pCrcOverride && pCrcOverride[0] )
+			info.m_nSendTableCRC = (uint32_t)strtoul( pCrcOverride, NULL, 16 );
+	}
 	info.m_nServerCount = m_nServerCount;
 	info.m_bIsHLTV = false;
 #if defined( REPLAY_ENABLED )

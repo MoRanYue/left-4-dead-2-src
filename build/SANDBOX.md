@@ -1,4 +1,4 @@
-# L4D2 沙箱启动（零售安装只读复用）
+﻿# L4D2 沙箱启动（零售安装只读复用）
 
 本文说明 `build/run_sandbox.ps1` 的用法、目录布局、切换自编译 DLL 的方式和常见排障。目标是**不改动零售安装**（`E:\SteamLibrary\steamapps\common\Left 4 Dead 2`）的前提下，让引擎从沙箱目录加载 DLL 和资产。
 
@@ -518,3 +518,58 @@ RecvTable_CreateDecoders( serverGameDLL->GetStandardSendProxies(), false );
 补不出来；即便补齐，还要过 VAC 与 Steam 认证（第 11 节）。本仓库保留的实验代码默认
 不激活（仅在服务器不发 classinfo 时触发），普通自建服联机不受影响。
 `build\srcds_ctl.ps1` 是实验用的 srcds 控制脚本（stdin 通道），不属于正常游戏流程。
+## 14. 只改客户端、不动服务器的 CRC 实验（2026-12-14）
+
+第 13 节的前提是“服务端开 `sv_sendtables 1`”。本节验证**完全不动服务器**（`sv_sendtables`
+保持默认 0、不加 `perforce.inf`）时，只改客户端能否过 CRC 握手。
+
+### 14.1 服务端 CRC 从哪里来
+
+`SendTable_ComputeCRC()` 按 `g_SendTables` 的注册顺序哈希表名、属性数、每属性的
+type/name/flags 以及嵌套表名/exclude 名/数组元素数/low/high/bits（`engine\dt_send_eng.cpp:970`）。
+`g_SendTables` 是 engine.dll 里的 `CUtlVector<SendTable*>`（本机偏移 `engine.dll+0x692230`），
+所以可以从运行中的 srcds 进程读出顺序再重算，无需任何符号。
+
+工具：`build\ghidra\crcdump.cpp`（编译为 `build\ghidra\crcdump.exe`）。
+
+```
+crcdump.exe <pid> <module-substring>
+```
+
+实测结果：
+
+| 进程 | 表数 | 首/末表 | CRC |
+| --- | --- | --- | --- |
+| 自编译 listen 服 | 277 | DT_Boomer / DT_Witch | `0x51957671` |
+| 零售专用服 srcds | 278 | DT_Boomer / DT_Witch | `0x7FEFF16D` |
+
+自编译服算出的 `0x51957671` 与客户端 `CLC_ClientInfo` 实际上报的 CRC 完全一致，
+说明工具对 `SendTable_CRCTable` 的复刻是准确的。
+
+### 14.2 客户端上报值覆盖
+
+`engine\client.cpp` 的 `CClientState::SendClientInfo()` 支持环境变量覆盖：
+
+```
+set L4D2_SENDTABLE_CRC=7FEFF16D
+sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -condebug +connect 172.17.0.1:23461
+```
+
+（该覆盖只在设置环境变量时生效，正常游戏不受影响。）
+
+### 14.3 实测结果
+
+- 服务端日志出现 `Client "墨染月𝑴𝑹𝒀" connected (172.17.0.1:27005).` 和
+  `Server waking up from hibernation` —— CRC 校验通过，服务器接受了客户端并开始发 classinfo。
+- 客户端日志走到 `Receiving uncompressed update from server` 后进程退出，退出码 **100**
+  （`engine\sys_dll2.cpp:1757` 的 `catch(...)` → `TerminateProcess(100)`），且没有 VEH 的 AV 日志。
+- 说明握手这一关**可以只靠客户端过**，但随后在实体流/解码阶段抛出了异常（与第 13 节的
+  属性索引差异一致）。
+
+### 14.4 结论
+
+“不改服务器的 `perforce.inf` / `sv_sendtables`，只改客户端”只能解决 CRC 这一道门：
+服务端仍按 `createOnClient` 让客户端用**自己的** 2013 表建解码器，而 2026 服是 278 个类、
+属性索引/位宽也不同（例如 `m_nModelIndex` 11→12 bit）。要真正进服，仍需要与 2026 完全
+一致的 ServerClass 清单 + 属性表 + 解码器，外加 VAC 与 Steam 认证（第 11 节）。
+本节的 `L4D2_SENDTABLE_CRC` 覆盖与 `crcdump` 仅作为诊断工具保留。
