@@ -63,26 +63,26 @@
 3 Section 4.1: The Session panel=t00000050
 3 Section 4.1.1: The host name section=session.hostname
 3 Section 4.1.2: Loading and storing saved sessions=session.saved
-3 Section 4.1.3: ‘Close Window on Exit’=session.coe
+3 Section 4.1.3: â€˜Close Window on Exitâ€™=session.coe
 2 Section 4.2: The Logging panel
 3 Section 4.2: The Logging panel=logging.main
-3 Section 4.2.1: ‘Log file name’=logging.filename
-3 Section 4.2.2: ‘What to do if the log file already exists’=logging.exists
-3 Section 4.2.3: ‘Flush log file frequently’=logging.flush
+3 Section 4.2.1: â€˜Log file nameâ€™=logging.filename
+3 Section 4.2.2: â€˜What to do if the log file already existsâ€™=logging.exists
+3 Section 4.2.3: â€˜Flush log file frequentlyâ€™=logging.flush
 3 Section 4.2.4: Options specific to SSH packet logging
 4 Section 4.2.4: Options specific to SSH packet logging=t00000051
-4 Section 4.2.4.1: ‘Omit known password fields’=logging.ssh.omitpassword
-4 Section 4.2.4.2: ‘Omit session data’=logging.ssh.omitdata
+4 Section 4.2.4.1: â€˜Omit known password fieldsâ€™=logging.ssh.omitpassword
+4 Section 4.2.4.2: â€˜Omit session dataâ€™=logging.ssh.omitdata
 2 Section 4.3: The Terminal panel
 3 Section 4.3: The Terminal panel=t00000052
-3 Section 4.3.1: ‘Auto wrap mode initially on’=terminal.autowrap
-3 Section 4.3.2: ‘DEC Origin Mode initially on’=terminal.decom
-3 Section 4.3.3: ‘Implicit CR in every LF’=terminal.lfhascr
-3 Section 4.3.4: ‘Use background colour to erase screen’=terminal.bce
-3 Section 4.3.5: ‘Enable blinking text’=terminal.blink
-3 Section 4.3.6: ‘Answerback to ^E’=terminal.answerback
-3 Section 4.3.7: ‘Local echo’=terminal.localecho
-3 Section 4.3.8: ‘Local line editing’=terminal.localedit
+3 Section 4.3.1: â€˜Auto wrap mode initially onâ€™=terminal.autowrap
+3 Section 4.3.2: â€˜DEC Origin Mode initially onâ€™=terminal.decom
+3 Section 4.3.3: â€˜Implicit CR in every LFâ€™=terminal.lfhascr
+3 Section 4.3.4: â€˜Use background colour to erase screenâ€™=terminal.bce
+3 Section 4.3.5: â€˜Enable blinking textâ€™=terminal.blink
+3 Section 4.3.6: â€˜Answerback to ^Eâ€™=terminal.answerback
+3 Section 4.3.7: â€˜Local echoâ€™=terminal.localecho
+3 Section 4.3.8: â€˜Local line editingâ€™=terminal.localedit
 3 Section 4.3.9: Remote-controlled printing=terminal.printing
 2 Section 4.4: The Keyboard panel
 3 Section 4.4: The Keyboard panel=t00000053
@@ -93,12 +93,12 @@
 3 Section 4.4.5: Controlling Application Keypad mode=keyboard.appkeypad
 3 Section 4.4.6: Using NetHack keypad mode=keyboard.nethack
 3 Section 4.4.7: Enabling a DEC-like Compose key=keyboard.compose
-3 Section 4.4.8: ‘Control-Alt is different from AltGr’=keyboard.ctrlalt
+3 Section 4.4.8: â€˜Control-Alt is different from AltGrâ€™=keyboard.ctrlalt
 2 Section 4.5: The Bell panel
 3 Section 4.5: The Bell panel=t00000054
-3 Section 4.5.1: ‘Set the style of bell’=bell.style
-3 Section 4.5.2: ‘Taskbar/caption indication on bell’=bell.taskbar
-3 Section 4.5.3: ‘Control the bell overload behaviour’=bell.overload
+3 Section 4.5.1: â€˜Set the style of bellâ€™=bell.style
+3 Section 4.5.2: â€˜Taskbar/caption indication on bellâ€™=bell.taskbar
+3 Section 4.5.3: â€˜Control the bell overload behaviourâ€™=bell.overload
 2 Section 4.6: The Features panel
 3 Section 4.6: The Features panel=t00000055
 3 Section 4.6.1: Disabling application keypad and cursor keys=features.application
@@ -116,55 +116,55 @@
 3 Section 4.7.1: Setting the size of the PuTTY window=window.size
 3 Section 4.7.2: What to do when the window is resized=window.resize
 3 Section 4.7.3: Controlling scrollback=window.scrollback
-3 Section 4.7.4: ‘Push erased text into scrollback’=window.erased
+3 Section 4.7.4: â€˜Push erased text into scrollbackâ€™=window.erased
 2 Section 4.8: The Appearance panel
 3 Section 4.8: The Appearance panel=t00000057
 3 Section 4.8.1: Controlling the appearance of the cursor=appearance.cursor
 3 Section 4.8.2: Controlling the font used in the terminal window=appearance.font
-3 Section 4.8.3: ‘Hide mouse pointer when typing in window’=appearance.hidemouse
+3 Section 4.8.3: â€˜Hide mouse pointer when typing in windowâ€™=appearance.hidemouse
 3 Section 4.8.4: Controlling the window border=appearance.border
 2 Section 4.9: The Behaviour panel
 3 Section 4.9: The Behaviour panel=t00000058
 3 Section 4.9.1: Controlling the window title=appearance.title
-3 Section 4.9.2: ‘Warn before closing window’=behaviour.closewarn
-3 Section 4.9.3: ‘Window closes on ALT-F4’=behaviour.altf4
-3 Section 4.9.4: ‘System menu appears on ALT-Space’=behaviour.altspace
-3 Section 4.9.5: ‘System menu appears on Alt alone’=behaviour.altonly
-3 Section 4.9.6: ‘Ensure window is always on top’=behaviour.alwaysontop
-3 Section 4.9.7: ‘Full screen on Alt-Enter’=behaviour.altenter
+3 Section 4.9.2: â€˜Warn before closing windowâ€™=behaviour.closewarn
+3 Section 4.9.3: â€˜Window closes on ALT-F4â€™=behaviour.altf4
+3 Section 4.9.4: â€˜System menu appears on ALT-Spaceâ€™=behaviour.altspace
+3 Section 4.9.5: â€˜System menu appears on Alt aloneâ€™=behaviour.altonly
+3 Section 4.9.6: â€˜Ensure window is always on topâ€™=behaviour.alwaysontop
+3 Section 4.9.7: â€˜Full screen on Alt-Enterâ€™=behaviour.altenter
 2 Section 4.10: The Translation panel
 3 Section 4.10: The Translation panel=t00000059
 3 Section 4.10.1: Controlling character set translation=translation.codepage
-3 Section 4.10.2: ‘Treat CJK ambiguous characters as wide’=translation.cjkambigwide
-3 Section 4.10.3: ‘Caps Lock acts as Cyrillic switch’=translation.cyrillic
+3 Section 4.10.2: â€˜Treat CJK ambiguous characters as wideâ€™=translation.cjkambigwide
+3 Section 4.10.3: â€˜Caps Lock acts as Cyrillic switchâ€™=translation.cyrillic
 3 Section 4.10.4: Controlling display of line-drawing characters=translation.linedraw
 3 Section 4.10.5: Controlling copy and paste of line drawing characters=selection.linedraw
 2 Section 4.11: The Selection panel
 3 Section 4.11: The Selection panel=t00000060
 3 Section 4.11.1: Pasting in Rich Text Format=selection.rtf
 3 Section 4.11.2: Changing the actions of the mouse buttons=selection.buttons
-3 Section 4.11.3: ‘Shift overrides application's use of mouse’=selection.shiftdrag
+3 Section 4.11.3: â€˜Shift overrides application's use of mouseâ€™=selection.shiftdrag
 3 Section 4.11.4: Default selection mode=selection.rect
 3 Section 4.11.5: Configuring word-by-word selection=selection.charclasses
 2 Section 4.12: The Colours panel
 3 Section 4.12: The Colours panel=t00000061
-3 Section 4.12.1: ‘Allow terminal to specify ANSI colours’=colours.ansi
-3 Section 4.12.2: ‘Allow terminal to use xterm 256-colour mode’=colours.xterm256
-3 Section 4.12.3: ‘Bolded text is a different colour’=colours.bold
-3 Section 4.12.4: ‘Attempt to use logical palettes’=colours.logpal
-3 Section 4.12.5: ‘Use system colours’=colours.system
+3 Section 4.12.1: â€˜Allow terminal to specify ANSI coloursâ€™=colours.ansi
+3 Section 4.12.2: â€˜Allow terminal to use xterm 256-colour modeâ€™=colours.xterm256
+3 Section 4.12.3: â€˜Bolded text is a different colourâ€™=colours.bold
+3 Section 4.12.4: â€˜Attempt to use logical palettesâ€™=colours.logpal
+3 Section 4.12.5: â€˜Use system coloursâ€™=colours.system
 3 Section 4.12.6: Adjusting the colours in the terminal window=colours.config
 2 Section 4.13: The Connection panel
 3 Section 4.13: The Connection panel=t00000062
 3 Section 4.13.1: Using keepalives to prevent disconnection=connection.keepalive
-3 Section 4.13.2: ‘Disable Nagle's algorithm’=connection.nodelay
-3 Section 4.13.3: ‘Enable TCP keepalives’=connection.tcpkeepalive
-3 Section 4.13.4: ‘Internet protocol’=connection.ipversion
+3 Section 4.13.2: â€˜Disable Nagle's algorithmâ€™=connection.nodelay
+3 Section 4.13.3: â€˜Enable TCP keepalivesâ€™=connection.tcpkeepalive
+3 Section 4.13.4: â€˜Internet protocolâ€™=connection.ipversion
 2 Section 4.14: The Data panel
 3 Section 4.14: The Data panel=t00000063
-3 Section 4.14.1: ‘Auto-login username’=connection.username
-3 Section 4.14.2: ‘Terminal-type string’=connection.termtype
-3 Section 4.14.3: ‘Terminal speeds’=connection.termspeed
+3 Section 4.14.1: â€˜Auto-login usernameâ€™=connection.username
+3 Section 4.14.2: â€˜Terminal-type stringâ€™=connection.termtype
+3 Section 4.14.3: â€˜Terminal speedsâ€™=connection.termspeed
 3 Section 4.14.4: Setting environment variables on the server=telnet.environ
 2 Section 4.15: The Proxy panel
 3 Section 4.15: The Proxy panel=proxy.main
@@ -175,19 +175,19 @@
 3 Section 4.15.5: Specifying the Telnet or Local proxy command=proxy.command
 2 Section 4.16: The Telnet panel
 3 Section 4.16: The Telnet panel=t00000064
-3 Section 4.16.1: ‘Handling of OLD_ENVIRON ambiguity’=telnet.oldenviron
+3 Section 4.16.1: â€˜Handling of OLD_ENVIRON ambiguityâ€™=telnet.oldenviron
 3 Section 4.16.2: Passive and active Telnet negotiation modes=telnet.passive
-3 Section 4.16.3: ‘Keyboard sends Telnet special commands’=telnet.specialkeys
-3 Section 4.16.4: ‘Return key sends Telnet New Line instead of ^M’=telnet.newline
+3 Section 4.16.3: â€˜Keyboard sends Telnet special commandsâ€™=telnet.specialkeys
+3 Section 4.16.4: â€˜Return key sends Telnet New Line instead of ^Mâ€™=telnet.newline
 2 Section 4.17: The Rlogin panel
 3 Section 4.17: The Rlogin panel=t00000065
-3 Section 4.17.1: ‘Local username’=rlogin.localuser
+3 Section 4.17.1: â€˜Local usernameâ€™=rlogin.localuser
 2 Section 4.18: The SSH panel
 3 Section 4.18: The SSH panel=t00000066
 3 Section 4.18.1: Executing a specific command on the server=ssh.command
-3 Section 4.18.2: ‘Don't start a shell or command at all’=ssh.noshell
-3 Section 4.18.3: ‘Enable compression’=ssh.compress
-3 Section 4.18.4: ‘Preferred SSH protocol version’=ssh.protocol
+3 Section 4.18.2: â€˜Don't start a shell or command at allâ€™=ssh.noshell
+3 Section 4.18.3: â€˜Enable compressionâ€™=ssh.compress
+3 Section 4.18.4: â€˜Preferred SSH protocol versionâ€™=ssh.protocol
 3 Section 4.18.5: Encryption algorithm selection=ssh.ciphers
 2 Section 4.19: The Kex panel
 3 Section 4.19: The Kex panel=t00000067
@@ -195,16 +195,16 @@
 3 Section 4.19.2: Repeat key exchange=ssh.kex.repeat
 2 Section 4.20: The Auth panel
 3 Section 4.20: The Auth panel=t00000068
-3 Section 4.20.1: ‘Bypass authentication entirely’=ssh.auth.bypass
-3 Section 4.20.2: ‘Attempt authentication using Pageant’=ssh.auth.pageant
-3 Section 4.20.3: ‘Attempt TIS or CryptoCard authentication’=ssh.auth.tis
-3 Section 4.20.4: ‘Attempt keyboard-interactive authentication’=ssh.auth.ki
-3 Section 4.20.5: ‘Allow agent forwarding’=ssh.auth.agentfwd
-3 Section 4.20.6: ‘Allow attempted changes of username in SSH-2’=ssh.auth.changeuser
-3 Section 4.20.7: ‘Private key file for authentication’=ssh.auth.privkey
+3 Section 4.20.1: â€˜Bypass authentication entirelyâ€™=ssh.auth.bypass
+3 Section 4.20.2: â€˜Attempt authentication using Pageantâ€™=ssh.auth.pageant
+3 Section 4.20.3: â€˜Attempt TIS or CryptoCard authenticationâ€™=ssh.auth.tis
+3 Section 4.20.4: â€˜Attempt keyboard-interactive authenticationâ€™=ssh.auth.ki
+3 Section 4.20.5: â€˜Allow agent forwardingâ€™=ssh.auth.agentfwd
+3 Section 4.20.6: â€˜Allow attempted changes of username in SSH-2â€™=ssh.auth.changeuser
+3 Section 4.20.7: â€˜Private key file for authenticationâ€™=ssh.auth.privkey
 2 Section 4.21: The TTY panel
 3 Section 4.21: The TTY panel=t00000069
-3 Section 4.21.1: ‘Don't allocate a pseudo-terminal’=ssh.nopty
+3 Section 4.21.1: â€˜Don't allocate a pseudo-terminalâ€™=ssh.nopty
 3 Section 4.21.2: Sending terminal modes=ssh.ttymodes
 2 Section 4.22: The X11 panel
 3 Section 4.22: The X11 panel=ssh.tunnels.x11
@@ -215,14 +215,14 @@
 3 Section 4.23.2: Selecting Internet protocol version for forwarded ports=ssh.tunnels.portfwd.ipversion
 2 Section 4.24: The Bugs panel
 3 Section 4.24: The Bugs panel=t00000070
-3 Section 4.24.1: ‘Chokes on SSH-1 ignore messages’=ssh.bugs.ignore1
-3 Section 4.24.2: ‘Refuses all SSH-1 password camouflage’=ssh.bugs.plainpw1
-3 Section 4.24.3: ‘Chokes on SSH-1 RSA authentication’=ssh.bugs.rsa1
-3 Section 4.24.4: ‘Miscomputes SSH-2 HMAC keys’=ssh.bugs.hmac2
-3 Section 4.24.5: ‘Miscomputes SSH-2 encryption keys’=ssh.bugs.derivekey2
-3 Section 4.24.6: ‘Requires padding on SSH-2 RSA signatures’=ssh.bugs.rsapad2
-3 Section 4.24.7: ‘Misuses the session ID in SSH-2 PK auth’=ssh.bugs.pksessid2
-3 Section 4.24.8: ‘Handles SSH-2 key re-exchange badly’=ssh.bugs.rekey2
+3 Section 4.24.1: â€˜Chokes on SSH-1 ignore messagesâ€™=ssh.bugs.ignore1
+3 Section 4.24.2: â€˜Refuses all SSH-1 password camouflageâ€™=ssh.bugs.plainpw1
+3 Section 4.24.3: â€˜Chokes on SSH-1 RSA authenticationâ€™=ssh.bugs.rsa1
+3 Section 4.24.4: â€˜Miscomputes SSH-2 HMAC keysâ€™=ssh.bugs.hmac2
+3 Section 4.24.5: â€˜Miscomputes SSH-2 encryption keysâ€™=ssh.bugs.derivekey2
+3 Section 4.24.6: â€˜Requires padding on SSH-2 RSA signaturesâ€™=ssh.bugs.rsapad2
+3 Section 4.24.7: â€˜Misuses the session ID in SSH-2 PK authâ€™=ssh.bugs.pksessid2
+3 Section 4.24.8: â€˜Handles SSH-2 key re-exchange badlyâ€™=ssh.bugs.rekey2
 2 Section 4.25: The Serial panel
 3 Section 4.25: The Serial panel=t00000071
 3 Section 4.25.1: Selecting a serial line to connect to=serial.line
@@ -305,13 +305,13 @@
 3 Section 8.2.1: Generating a new key=t00000130
 3 Section 8.2.2: Selecting the type of key=puttygen.keytype
 3 Section 8.2.3: Selecting the size (strength) of the key=puttygen.bits
-3 Section 8.2.4: The ‘Generate’ button=puttygen.generate
-3 Section 8.2.5: The ‘Key fingerprint’ box=puttygen.fingerprint
+3 Section 8.2.4: The â€˜Generateâ€™ button=puttygen.generate
+3 Section 8.2.5: The â€˜Key fingerprintâ€™ box=puttygen.fingerprint
 3 Section 8.2.6: Setting a comment for your key=puttygen.comment
 3 Section 8.2.7: Setting a passphrase for your key=puttygen.passphrase
 3 Section 8.2.8: Saving your private key to a disk file=puttygen.savepriv
 3 Section 8.2.9: Saving your public key to a disk file=puttygen.savepub
-3 Section 8.2.10: ‘Public key for pasting into authorized_keys file’=puttygen.pastekey
+3 Section 8.2.10: â€˜Public key for pasting into authorized_keys fileâ€™=puttygen.pastekey
 3 Section 8.2.11: Reloading a private key=puttygen.load
 3 Section 8.2.12: Dealing with private keys in other formats=puttygen.conversions
 1 Section 8.3: Getting ready for public key authentication=t00000131
@@ -321,8 +321,8 @@
 2 Section 9.2: The Pageant main window
 3 Section 9.2: The Pageant main window=t00000133
 3 Section 9.2.1: The key list box=pageant.keylist
-3 Section 9.2.2: The ‘Add Key’ button=pageant.addkey
-3 Section 9.2.3: The ‘Remove Key’ button=pageant.remkey
+3 Section 9.2.2: The â€˜Add Keyâ€™ button=pageant.addkey
+3 Section 9.2.3: The â€˜Remove Keyâ€™ button=pageant.remkey
 2 Section 9.3: The Pageant command line
 3 Section 9.3: The Pageant command line=t00000134
 3 Section 9.3.1: Making Pageant automatically load keys on startup=t00000135
@@ -331,23 +331,23 @@
 1 Section 9.5: Security considerations=t00000138
 1 Chapter 10: Common error messages
 2 Chapter 10: Common error messages=t00000139
-2 Section 10.1: ‘The server's host key is not cached in the registry’=errors.hostkey.absent
-2 Section 10.2: ‘WARNING - POTENTIAL SECURITY BREACH!’=errors.hostkey.changed
-2 Section 10.3: ‘Out of space for port forwardings’=t00000140
-2 Section 10.4: ‘The first cipher supported by the server is ... below the configured warning threshold’=t00000141
-2 Section 10.5: ‘Server sent disconnect message type 2 (protocol error): "Too many authentication failures for root"’=t00000142
-2 Section 10.6: ‘Out of memory’=t00000143
-2 Section 10.7: ‘Internal error’, ‘Internal fault’, ‘Assertion failed’=t00000144
-2 Section 10.8: ‘Unable to use this private key file’, ‘Couldn't load private key’, ‘Key is of wrong type’=errors.cantloadkey
-2 Section 10.9: ‘Server refused our public key’ or ‘Key refused’=t00000145
-2 Section 10.10: ‘Access denied’, ‘Authentication refused’=t00000146
-2 Section 10.11: ‘Incorrect CRC received on packet’ or ‘Incorrect MAC received on packet’=t00000147
-2 Section 10.12: ‘Incoming packet was garbled on decryption’=t00000148
-2 Section 10.13: ‘PuTTY X11 proxy: various errors’=t00000149
-2 Section 10.14: ‘Network error: Software caused connection abort’=t00000150
-2 Section 10.15: ‘Network error: Connection reset by peer’=t00000151
-2 Section 10.16: ‘Network error: Connection refused’=t00000152
-2 Section 10.17: ‘Network error: Connection timed out’=t00000153
+2 Section 10.1: â€˜The server's host key is not cached in the registryâ€™=errors.hostkey.absent
+2 Section 10.2: â€˜WARNING - POTENTIAL SECURITY BREACH!â€™=errors.hostkey.changed
+2 Section 10.3: â€˜Out of space for port forwardingsâ€™=t00000140
+2 Section 10.4: â€˜The first cipher supported by the server is ... below the configured warning thresholdâ€™=t00000141
+2 Section 10.5: â€˜Server sent disconnect message type 2 (protocol error): "Too many authentication failures for root"â€™=t00000142
+2 Section 10.6: â€˜Out of memoryâ€™=t00000143
+2 Section 10.7: â€˜Internal errorâ€™, â€˜Internal faultâ€™, â€˜Assertion failedâ€™=t00000144
+2 Section 10.8: â€˜Unable to use this private key fileâ€™, â€˜Couldn't load private keyâ€™, â€˜Key is of wrong typeâ€™=errors.cantloadkey
+2 Section 10.9: â€˜Server refused our public keyâ€™ or â€˜Key refusedâ€™=t00000145
+2 Section 10.10: â€˜Access deniedâ€™, â€˜Authentication refusedâ€™=t00000146
+2 Section 10.11: â€˜Incorrect CRC received on packetâ€™ or â€˜Incorrect MAC received on packetâ€™=t00000147
+2 Section 10.12: â€˜Incoming packet was garbled on decryptionâ€™=t00000148
+2 Section 10.13: â€˜PuTTY X11 proxy: various errorsâ€™=t00000149
+2 Section 10.14: â€˜Network error: Software caused connection abortâ€™=t00000150
+2 Section 10.15: â€˜Network error: Connection reset by peerâ€™=t00000151
+2 Section 10.16: â€˜Network error: Connection refusedâ€™=t00000152
+2 Section 10.17: â€˜Network error: Connection timed outâ€™=t00000153
 1 Appendix A: PuTTY FAQ
 2 Appendix A: PuTTY FAQ=t00000154
 2 Section A.1: Introduction
@@ -397,30 +397,30 @@
 3 Question A.6.9: How do I use PSCP to copy a file whose name has spaces in?=t00000193
 2 Section A.7: Troubleshooting
 3 Section A.7: Troubleshooting=t00000194
-3 Question A.7.1: Why do I see ‘Incorrect MAC received on packet’?=t00000195
-3 Question A.7.2: Why do I see ‘Fatal: Protocol error: Expected control record’ in PSCP?=t00000196
+3 Question A.7.1: Why do I see â€˜Incorrect MAC received on packetâ€™?=t00000195
+3 Question A.7.2: Why do I see â€˜Fatal: Protocol error: Expected control recordâ€™ in PSCP?=t00000196
 3 Question A.7.3: I clicked on a colour in the Colours panel, and the colour didn't change in my terminal.=t00000197
 3 Question A.7.4: Plink on Windows 95 says it can't find WS2_32.DLL.=t00000198
-3 Question A.7.5: After trying to establish an SSH-2 connection, PuTTY says ‘Out of memory’ and dies.=t00000199
-3 Question A.7.6: When attempting a file transfer, either PSCP or PSFTP says ‘Out of memory’ and dies.=t00000200
+3 Question A.7.5: After trying to establish an SSH-2 connection, PuTTY says â€˜Out of memoryâ€™ and dies.=t00000199
+3 Question A.7.6: When attempting a file transfer, either PSCP or PSFTP says â€˜Out of memoryâ€™ and dies.=t00000200
 3 Question A.7.7: PSFTP transfers files much slower than PSCP.=t00000201
 3 Question A.7.8: When I run full-colour applications, I see areas of black space where colour ought to be, or vice versa.=t00000202
 3 Question A.7.9: When I change some terminal settings, nothing happens.=t00000203
 3 Question A.7.10: My PuTTY sessions unexpectedly close after they are idle for a while.=t00000204
 3 Question A.7.11: PuTTY's network connections time out too quickly when network connectivity is temporarily lost.=t00000205
-3 Question A.7.12: When I cat a binary file, I get ‘PuTTYPuTTYPuTTY’ on my command line.=t00000206
+3 Question A.7.12: When I cat a binary file, I get â€˜PuTTYPuTTYPuTTYâ€™ on my command line.=t00000206
 3 Question A.7.13: When I cat a binary file, my window title changes to a nonsense string.=t00000207
 3 Question A.7.14: My keyboard stops working once PuTTY displays the password prompt.=t00000208
 3 Question A.7.15: One or more function keys don't do what I expected in a server-side application.=t00000209
 3 Question A.7.16: Since my SSH server was upgraded to OpenSSH 3.1p1/3.4p1, I can no longer connect with PuTTY.=t00000210
-3 Question A.7.17: Why do I see ‘Couldn't load private key from ...’? Why can PuTTYgen load my key but not PuTTY?=t00000211
+3 Question A.7.17: Why do I see â€˜Couldn't load private key from ...â€™? Why can PuTTYgen load my key but not PuTTY?=t00000211
 3 Question A.7.18: When I'm connected to a Red Hat Linux 8.0 system, some characters don't display properly.=t00000212
 3 Question A.7.19: Since I upgraded to PuTTY 0.54, the scrollback has stopped working when I run screen.=t00000213
 3 Question A.7.20: Since I upgraded Windows XP to Service Pack 2, I can't use addresses like 127.0.0.2.=t00000214
 3 Question A.7.21: PSFTP commands seem to be missing a directory separator (slash).=t00000215
-3 Question A.7.22: Do you want to hear about ‘Software caused connection abort’?=t00000216
+3 Question A.7.22: Do you want to hear about â€˜Software caused connection abortâ€™?=t00000216
 3 Question A.7.23: My SSH-2 session locks up for a few seconds every so often.=t00000217
-3 Question A.7.24: PuTTY fails to start up. Windows claims that ‘the application configuration is incorrect’.=t00000218
+3 Question A.7.24: PuTTY fails to start up. Windows claims that â€˜the application configuration is incorrectâ€™.=t00000218
 2 Section A.8: Security questions
 3 Section A.8: Security questions=t00000219
 3 Question A.8.1: Is it safe for me to download PuTTY and use it on a public PC?=t00000220
@@ -447,8 +447,8 @@
 3 Section A.10: Miscellaneous questions=t00000239
 3 Question A.10.1: Is PuTTY a port of OpenSSH, or based on OpenSSH?=t00000240
 3 Question A.10.2: Where can I buy silly putty?=t00000241
-3 Question A.10.3: What does ‘PuTTY’ mean?=t00000242
-3 Question A.10.4: How do I pronounce ‘PuTTY’?=t00000243
+3 Question A.10.3: What does â€˜PuTTYâ€™ mean?=t00000242
+3 Question A.10.4: How do I pronounce â€˜PuTTYâ€™?=t00000243
 1 Appendix B: Feedback and bug reporting
 2 Appendix B: Feedback and bug reporting=t00000244
 2 Section B.1: General guidelines
@@ -477,7 +477,7 @@
 2 Section D.7: Small code size=t00000265
 2 Section D.8: Single-threaded code=t00000266
 2 Section D.9: Keystrokes sent to the server wherever possible=t00000267
-2 Section D.10: 640×480 friendliness in configuration panels=t00000268
+2 Section D.10: 640Ã—480 friendliness in configuration panels=t00000268
 2 Section D.11: Automatically generated Makefiles=t00000269
 2 Section D.12: Coroutines in ssh.c=t00000270
 2 Section D.13: Single compilation of each source file=t00000271

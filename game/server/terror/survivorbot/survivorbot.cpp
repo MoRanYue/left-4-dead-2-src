@@ -713,7 +713,7 @@ void SurvivorBot::EnforceProximityToHumans( void )
 
 	if ( CTerrorGameRules::HasPlayerControlledZombies() )
 	{
-		// We're not allowed to teleport in Versus or Scavenge. Bugbait – Bug 54360
+		// We're not allowed to teleport in Versus or Scavenge. Bugbait â€“ Bug 54360
 		return;
 	}
 

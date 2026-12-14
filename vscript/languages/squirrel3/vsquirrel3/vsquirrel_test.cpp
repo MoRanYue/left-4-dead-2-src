@@ -1,4 +1,4 @@
- //========== Copyright © 2008, Valve Corporation, All rights reserved. ========
+ //========== Copyright Â© 2008, Valve Corporation, All rights reserved. ========
 /*! \file
 	\brief Contains code and a unit-test implementation of the CSquirrelVM.
 

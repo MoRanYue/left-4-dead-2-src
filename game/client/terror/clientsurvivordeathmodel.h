@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2009, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2009, Valve Corporation, All rights reserved. ============//
 //=====================================================================================//
 
 #ifndef CLIENT_SURVIVOR_DEATH_MODEL_H

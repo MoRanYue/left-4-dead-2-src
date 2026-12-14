@@ -102,6 +102,12 @@ if (-not $libRels) { throw 'No <Library> items found in the generated project.' 
 $toolsetMatches = [regex]::Matches($xml, '<PlatformToolset>v110</PlatformToolset>').Count
 $xml = $xml.Replace('<PlatformToolset>v110</PlatformToolset>', "<PlatformToolset>$Toolset</PlatformToolset>")
 
+# Sources are UTF-8 now: the system ANSI code page is not UTF-8, so pass /source-charset:utf-8 to cl.
+$xml = [regex]::Replace($xml, '(<AdditionalOptions[^>]*>)([^<]*)</AdditionalOptions>', {
+    param($m)
+    if ($m.Groups[2].Value -match '^/MP' -and $m.Value -notmatch 'source-charset') { $m.Groups[1].Value + '/source-charset:utf-8 ' + $m.Groups[2].Value + '</AdditionalOptions>' } else { $m.Value }
+})
+
 # DRM / vendor features whose inputs are not in the tree.
 $xml = $xml.Replace(';USE_CEG', '').Replace('USE_CEG;', '')
 $xml = $xml.Replace(';ENABLE_CHROMEHTMLWINDOW', '').Replace('ENABLE_CHROMEHTMLWINDOW;', '')

@@ -1,4 +1,4 @@
-//====== Copyright © 1996-2006, Valve Corporation, All rights reserved. =======//
+//====== Copyright Â© 1996-2006, Valve Corporation, All rights reserved. =======//
 /**
 *		Each corresponding enum and string array MUST be kept in sync.
 *		On start up, each corresponding enum and string array are verified to be sync'd

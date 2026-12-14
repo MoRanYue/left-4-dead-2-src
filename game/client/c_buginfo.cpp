@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+//===== Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ======//
 //
 // Purpose: Used by the engine.dll to call back into the client.dll so that any
 //			game specific info related to submitting a bug can be added (entity info under crosshair, etc)

@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2010, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2010, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: Stores a group of response-rules contexts in their values in one place,
 //			so that they may be saved to disk or persisted across levels.

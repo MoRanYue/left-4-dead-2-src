@@ -1,4 +1,4 @@
-//========= Copyright © 2003, Valve LLC, All rights reserved. ==========
+//========= Copyright Â© 2003, Valve LLC, All rights reserved. ==========
 //
 // Purpose:
 //

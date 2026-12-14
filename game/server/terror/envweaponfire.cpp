@@ -243,7 +243,7 @@ void CEnvWeaponfire::InputDisable( inputdata_t &inputdata )
 
 bool CEnvWeaponfire::IsValidTarget( CBaseEntity *pTarget )
 {
-	// no way josé
+	// no way josÃ©
 	if ( NULL == pTarget )
 		return false;
 

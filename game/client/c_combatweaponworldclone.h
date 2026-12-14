@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2009, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2009, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: We network player-held weapon's as view models. But often need to draw them as world models.
 //			Previous to this class, the method of handling this was to quickly switch between the two models.

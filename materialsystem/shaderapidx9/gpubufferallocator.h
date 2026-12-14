@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2009, Valve Corporation, All rights reserved. ======//
+//===== Copyright Â© 1996-2009, Valve Corporation, All rights reserved. ======//
 //
 // Purpose: CGPUBufferAllocator manages allocation of VBs/IBs from shared memory pools.
 //          Avoids 4KB physical alloc alignment overhead per VB/IB.

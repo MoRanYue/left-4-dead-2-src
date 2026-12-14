@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: Xbox console link
 //
@@ -700,22 +700,22 @@ HRESULT __stdcall _DebugSetMemoryHandlerContProc( PDM_CMDCONT pdmcc, LPSTR szRes
 	XBDM_READYFORBIN
 	On entry to the continuation function, the members of DM_CMDCONT contain the following:
 
-		HandlingFunction — the continuation function that has been called. 
-		DataSize — the number of bytes received. If this number is zero, then either the connection has been unexpectedly closed, or the initial value of BytesRemaining was zero, indicating that no data was expected. In either case that this number is zero, the continuation function should not expect to be called again. 
-		Buffer — a pointer to the received data; unchanged unless it was previously NULL. 
-		BufferSize — the size of the buffer, unchanged unless Buffer was previously NULL. 
-		CustomData — unchanged. 
-		BytesRemaining — the number of bytes of incoming data, including the bytes indicated by DataSize. 
+		HandlingFunction â€” the continuation function that has been called. 
+		DataSize â€” the number of bytes received. If this number is zero, then either the connection has been unexpectedly closed, or the initial value of BytesRemaining was zero, indicating that no data was expected. In either case that this number is zero, the continuation function should not expect to be called again. 
+		Buffer â€” a pointer to the received data; unchanged unless it was previously NULL. 
+		BufferSize â€” the size of the buffer, unchanged unless Buffer was previously NULL. 
+		CustomData â€” unchanged. 
+		BytesRemaining â€” the number of bytes of incoming data, including the bytes indicated by DataSize. 
 
 
 	On exit from the continuation function, the members of DM_CMDCONT should be set as follows:
 
-		HandlingFunction —the continuation function that is to be called when binary data is received. 
-		DataSize — undefined. 
-		Buffer — a buffer to hold incoming binary data. If this is NULL, the command dispatcher provides a small (256-byte) buffer. 
-		BufferSize — the size of the buffer indicated by Buffer. 
-		CustomData — as desired. 
-		BytesRemaining — the number of remaining bytes of incoming data. If this number is zero, the command dispatcher acts on the assumption there is no more data to receive, and the continuation function is not called again. If this number is zero, the return value of the function is sent over the connection as the result of the transaction; if this number is nonzero, the return value of the function is ignored. 
+		HandlingFunction â€”the continuation function that is to be called when binary data is received. 
+		DataSize â€” undefined. 
+		Buffer â€” a buffer to hold incoming binary data. If this is NULL, the command dispatcher provides a small (256-byte) buffer. 
+		BufferSize â€” the size of the buffer indicated by Buffer. 
+		CustomData â€” as desired. 
+		BytesRemaining â€” the number of remaining bytes of incoming data. If this number is zero, the command dispatcher acts on the assumption there is no more data to receive, and the continuation function is not called again. If this number is zero, the return value of the function is sent over the connection as the result of the transaction; if this number is nonzero, the return value of the function is ignored. 
 	
 	Note    If DataSize is zero on entry, BytesRemaining must be zero on exit to indicate that the binary transaction is complete. Failure to set BytesRemaining to zero in this case may result in loss of synchronization between the host console and the client.
 	Note    There is no provision in the protocol for early termination of the binary transfer due to errors, other than for loss of the connection. If an error is detected during receipt of the data, the handling function must continue to accept data. Failure to do so may result in loss of synchronization between the host console and the client.
@@ -814,12 +814,12 @@ HRESULT __stdcall _DebugSetMemoryHandler( const CHAR* strCommand, CHAR* strRespo
 			XBDM_READYFORBIN
 			On exit from the command handler, the members of DM_CMDCONT should be set as follows:
 
-				HandlingFunction—the continuation function that is to be called when binary data is received. 
-				DataSize — undefined. 
-				Buffer — a buffer to hold incoming binary data. If this is NULL, the command dispatcher provides a small (256-byte) buffer. 
-				BufferSize — the size of the buffer indicated by Buffer. 
-				CustomData — any value; this value remains constant throughout the conversation unless changed by the continuation function. 
-				BytesRemaining — the number of bytes of incoming data. This number may be zero.	
+				HandlingFunctionâ€”the continuation function that is to be called when binary data is received. 
+				DataSize â€” undefined. 
+				Buffer â€” a buffer to hold incoming binary data. If this is NULL, the command dispatcher provides a small (256-byte) buffer. 
+				BufferSize â€” the size of the buffer indicated by Buffer. 
+				CustomData â€” any value; this value remains constant throughout the conversation unless changed by the continuation function. 
+				BytesRemaining â€” the number of bytes of incoming data. This number may be zero.	
 			*/
 
 			//we'll be having the xbox use the memory we want to set as it's temp buffer. Writing directly to where the data needs to be.

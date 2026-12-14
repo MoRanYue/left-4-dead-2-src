@@ -98,6 +98,11 @@ function Repair-Project([string]$projFile) {
 
     $xml = $xml.Replace('<PlatformToolset>v100</PlatformToolset>', "<PlatformToolset>$Toolset</PlatformToolset>")
     $xml = $xml.Replace('<PlatformToolset>v110</PlatformToolset>', "<PlatformToolset>$Toolset</PlatformToolset>")
+    # Sources are UTF-8 now: the system ANSI code page is not UTF-8, so pass /source-charset:utf-8 to cl.
+    $xml = [regex]::Replace($xml, '(<AdditionalOptions[^>]*>)([^<]*)</AdditionalOptions>', {
+        param($m)
+        if ($m.Groups[2].Value -match '^/MP' -and $m.Value -notmatch 'source-charset') { $m.Groups[1].Value + '/source-charset:utf-8 ' + $m.Groups[2].Value + '</AdditionalOptions>' } else { $m.Value }
+    })
     $rcShimDir = Join-Path $root 'build\rcshim'
     if ((Test-Path $rcShimDir) -and $xml.Contains('<ResourceCompile>')) {
         $xml = $xml.Replace('<ResourceCompile>', "<ResourceCompile>`r`n      <AdditionalIncludeDirectories>$rcShimDir;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>")

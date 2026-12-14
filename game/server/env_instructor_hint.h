@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve LLC, All rights reserved. ============
+//========= Copyright Â© 1996-2005, Valve LLC, All rights reserved. ============
 //
 //=============================================================================
 #ifndef ENV_INSTRUCTOR_HINT_H

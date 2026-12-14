@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2008, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2008, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: Functions that were removed from other files in L4D due to the CAI_BaseNPC going 
 // away. They are moved here because we need them, but don't want to compile the rest

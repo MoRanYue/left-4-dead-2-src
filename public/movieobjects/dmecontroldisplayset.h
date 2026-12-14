@@ -1,4 +1,4 @@
-//====== Copyright © 1996-2008, Valve Corporation, All rights reserved. =======
+//====== Copyright Â© 1996-2008, Valve Corporation, All rights reserved. =======
 //
 // Purpose: Contains the declaration of the CDmeControlDisplaySet class. The
 // CDmeControlDisplaySet class is used to manage a set of CDmElements being used as

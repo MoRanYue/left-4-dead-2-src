@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2008, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2008, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: Targets which, in combination, specify shapes for the blob/swarm to follow.
 //          Can also act as blob-repellants.

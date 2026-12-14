@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2012, Valve Corporation, All rights reserved. ======//
+//===== Copyright Â© 1996-2012, Valve Corporation, All rights reserved. ======//
 /// @file
 /// Inline function definitions for the CriterionXXX types. 
 /// Meant to be included via criteria.h (don't include directly).

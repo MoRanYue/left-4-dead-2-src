@@ -1,4 +1,4 @@
-//========= Copyright ©, Valve LLC, All rights reserved. ============
+//========= Copyright Â©, Valve LLC, All rights reserved. ============
 //
 // Purpose: Provides an interface that the server hosting a GC must implement
 //

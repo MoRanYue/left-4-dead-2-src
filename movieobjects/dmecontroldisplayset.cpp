@@ -1,4 +1,4 @@
-//====== Copyright © 1996-2008, Valve Corporation, All rights reserved. =======
+//====== Copyright Â© 1996-2008, Valve Corporation, All rights reserved. =======
 //
 // Purpose: Implementation of the CDmeControlDisplaySet class, used to manage a set 
 // of CDmElements being used as animation set controls, and can be used to 

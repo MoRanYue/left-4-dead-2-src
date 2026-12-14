@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
 /// \file
 ///  Machinery for converting a ResponseRules 1 system to a ResponseRules 2, at runtime. 
 ///  This is used when we have the systems running in parallel, and want to initialize one system

@@ -1,4 +1,4 @@
-//====== Copyright © 1996-2006, Valve Corporation, All rights reserved. =======//
+//====== Copyright Â© 1996-2006, Valve Corporation, All rights reserved. =======//
 //
 // Purpose: This is for the SteamWorks gamestats system and will eventually replace "gamestats".
 //

@@ -1,7 +1,7 @@
 #define USE_NEW_VERSION_FONT_CACHE 1
 
 #if ( USE_NEW_VERSION_FONT_CACHE )
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //

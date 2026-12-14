@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2008, Valve Corporation, All rights reserved. ====
+//========= Copyright Â© 1996-2008, Valve Corporation, All rights reserved. ====
 //
 // A weapon that sprays ice allowing the player to create ice walls and bridges.
 // Secondary fire shoots cryodarts that violently shatter the ice!
