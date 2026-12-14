@@ -10,6 +10,8 @@ build/set_*/
 build/symbols/
 build/*.log
 build/*.png
+build/*.jpg
+build/*.raw
 build/*.bak
 build/avitest/
 build/loadtest/

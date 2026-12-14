@@ -387,3 +387,32 @@ Windows 默认只允许管理员或开启 Developer Mode 的用户创建符号�
 
 本轮验证前后对零售目录做过 Steam「验证游戏文件完整性」，上述结果复现；除沙箱写入的
 `left4dead2\screenshots` 外，零售安装未被修改。
+
+## 10. 与 2026 零售服务器的联机兼容性
+
+零售版当前为 `PatchVersion=2.2.4.3`、`NetworkVersion=2.1.0.0`（2026-11 更新）。实测两个方向：
+
+| 方向 | 结果 | 证据 |
+| --- | --- | --- |
+| 自编译客户端 → 零售 listen 服 | 被踢 | 客户端日志 `Disconnect: Server uses different class tables.` |
+| 零售客户端 → 自编译 listen 服 | 被踢 | 服务端日志 `Dropped ... (Server uses different class tables)` |
+
+通过的部分：UDP 连接建立、`PatchVersion`/`NetworkVersion` 检查通过、Steam 认证通过
+（服务端日志出现 `Client "..." connected`）。失败点是 `SendTable` CRC：
+`engine\sv_client.cpp:1024-1040` 在 `sv_sendtables` 为 0 时直接
+`Disconnect("Server uses different class tables")`；而唯一的下发完整表开关
+`sv_sendtables` 是 `FCVAR_DEVELOPMENTONLY`，`engine\cmd.cpp:1200` 在公共 Steam 宇宙
+打印 `Unknown command`，只有 `g_bRunningFromPerforce` 或 Steam beta/dev 宇宙才启用
+（`engine\host.cpp:4546-4551`）。
+
+VAC 安全服还会被本地拦截：未签名 `client.dll` 触发 `Host_DisallowSecureServers()`
+（`engine\cdll_engine_int.cpp:2245-2249`），连接安全服时
+`engine\baseclientstate.cpp:1071-1087` 直接 `Disconnect()`（`Access to secure servers is disabled.`）。
+这一条来自源码，未对真实 VAC 服实测。
+
+结论：常规条件下无法加入 2026 零售专用服（VAC 或 insecure 均不行），反向混合联机同样
+不可行；要与零售版互通必须把 netprop/实体数据表对齐到 2026 版本，本快照没有对应源码。
+自建 srcds（同源快照）+ 同源自编译客户端可以正常联机。
+
+附带发现：零售客户端与自编译客户端可同机共存，但需给其中一份的 `bin\launcher.dll` 改掉
+`hl2_singleton_mutex` 互斥名，否则会弹 `Only one instance of the game can be running at one time.`
