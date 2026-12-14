@@ -573,3 +573,49 @@ sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -con
 属性索引/位宽也不同（例如 `m_nModelIndex` 11→12 bit）。要真正进服，仍需要与 2026 完全
 一致的 ServerClass 清单 + 属性表 + 解码器，外加 VAC 与 Steam 认证（第 11 节）。
 本节的 `L4D2_SENDTABLE_CRC` 覆盖与 `crcdump` 仅作为诊断工具保留。
+---
+
+## 15. 2026 的 ServerClass 清单（运行时提取，2026-12-14）
+
+第 14 节说“还缺与 2026 一致的 ServerClass 清单”。这一节把它补上：不用 Ghidra 静态反编译，
+直接从运行中的进程读链表。
+
+### 15.1 结构与方法
+
+`ServerClass`（`public/server_class.h`，32 位）布局：
+
+| 偏移 | 字段 |
+| --- | --- |
+| +0 | `char *m_pNetworkName` |
+| +4 | `SendTable *m_pTable` |
+| +8 | `ServerClass *m_pNext` |
+| +12 | `int m_ClassID`（引擎按链表顺序赋值） |
+| +16 | `int m_InstanceBaselineIndex` |
+
+链表在静态初始化时（`IMPLEMENT_SERVERCLASS_ST`）按 `V_stricmp(网络名)` 插序，头是
+`Boomer`、尾是 `Witch`。`build\ghidra\scdump.cpp` 扫描 `server.dll` 镜像里符合
+“名字指针 + 合法 SendTable + next 指针在模块内”的 20 字节结构，取最长 `m_pNext` 链：
+
+```
+scdump.exe <pid> left4dead2\bin\server.dll <out.json>
+```
+
+### 15.2 结果
+
+- 零售 srcds（2026，`-insecure -port 23461 +map c2m1_highway`）：**278 个类**，id 0..277，
+  `Boomer` … `Witch` → `build\ghidra\serverclasses_2026.json`；
+- 自编译 listen 服（2013 快照）：**277 个类**，id 0..276，`Boomer` … `Witch`
+  → `build\ghidra\serverclasses_2013.json`；
+- 逐项对比：**只有一处差异**——2026 在 id **159** 插入了 `CScriptBaseButton`，其余 277 项
+  完全一致（2013 的 id≥159 在 2026 里整体后移 1）。验证脚本结论：
+  `all 2013 entries equal 2026 at same id (id<159) or id+1 (id>=159): True`。
+
+所以 2026 的类清单 = 2013 的类清单 + 一个 `CScriptBaseButton`（`DT_ScriptBaseButton` 表，
+我们在第 13 节已经给客户端加过 `C_ScriptBaseButton`；**服务端**还缺同名类，需要补上才能让
+自编译服的类 id 与零售服对齐）。
+
+### 15.3 剩余差异
+
+类清单对齐后，属性级差异仍在（`m_nModelIndex` 11→12 bit、`m_bWaterSlowdownEnabled`、
+`m_flGlowRange`、`m_hLastWeapon` 位置等，见第 13 节），CRC 也仍不同；要完全对齐还需要
+逐表逐属性同步。`scdump` 与两份 JSON 作为后续工作的基线保留。
