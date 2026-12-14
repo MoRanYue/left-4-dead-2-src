@@ -88,6 +88,8 @@ int C_WeaponSpawn::ObjectCaps( void )
 //-----------------------------------------------------------------------------
 IMPLEMENT_CLIENTCLASS_DT(C_WeaponSpawn, DT_WeaponSpawn, CWeaponSpawn)
 	RecvPropInt( RECVINFO(m_weaponID) ),
+	// L4D2 2026: weapon spawn glow radius.
+	RecvPropFloat( RECVINFO(m_flGlowRange) ),
 END_RECV_TABLE()
 
 //-----------------------------------------------------------------------------

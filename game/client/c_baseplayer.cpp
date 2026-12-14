@@ -208,7 +208,6 @@ END_RECV_TABLE()
 		RecvPropInt			( RECVINFO( m_nTickBase ) ),
 		RecvPropInt			( RECVINFO( m_nNextThinkTick ) ),
 
-		RecvPropEHandle		( RECVINFO( m_hLastWeapon ) ),
 // TERROR:		RecvPropEHandle		( RECVINFO( m_hGroundEntity ) ),
 
  		RecvPropFloat		( RECVINFO(m_vecVelocity[0]), 0, RecvProxy_LocalVelocityX ),
@@ -242,6 +241,9 @@ END_RECV_TABLE()
 		RecvPropDataTable( "localdata", 0, 0, &REFERENCE_RECV_TABLE(DT_LocalPlayerExclusive) ),
 
 		RecvPropDataTable(RECVINFO_DT(pl), 0, &REFERENCE_RECV_TABLE(DT_PlayerState), DataTableRecvProxy_StaticDataTable),
+
+		// L4D2 2026: m_hLastWeapon moved from DT_LocalPlayerExclusive to DT_BasePlayer.
+		RecvPropEHandle		( RECVINFO( m_hLastWeapon ) ),
 
 		// If HL2_DLL is defined, then baseflex.cpp already gets these.
 #ifndef HL2_DLL

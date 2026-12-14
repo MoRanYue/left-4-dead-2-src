@@ -1,0 +1,339 @@
+{
+  "oldDump": "D:\\GITHUB\\left-4-dead-2\\build\\ghidra\\sendtables_2013.json",
+  "newDump": "D:\\GITHUB\\left-4-dead-2\\build\\ghidra\\sendtables_2026.json",
+  "oldTables": 303,
+  "newTables": 304,
+  "oldProps": 1957.0,
+  "newProps": 1960.0,
+  "addedTables": [
+    "DT_ScriptBaseButton"
+  ],
+  "removedTables": [],
+  "changedTables": [
+    {
+      "table": "DT_BaseBeam",
+      "oldProps": 15,
+      "newProps": 15,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nHaloIndex",
+        "m_nModelIndex"
+      ],
+      "source": "game\\client\\c_te_basebeam.cpp:65 (recv)"
+    },
+    {
+      "table": "DT_BaseCombatWeapon",
+      "oldProps": 15,
+      "newProps": 15,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_iViewModelIndex",
+        "m_iWorldModelIndex"
+      ],
+      "source": "game\\shared\\basecombatweapon_shared.cpp:2934 (shared)"
+    },
+    {
+      "table": "DT_BaseEntity",
+      "oldProps": 40,
+      "newProps": 40,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": "game\\client\\c_baseentity.cpp:522 (recv)"
+    },
+    {
+      "table": "DT_BasePlayer",
+      "oldProps": 33,
+      "newProps": 34,
+      "added": [
+        "m_hLastWeapon"
+      ],
+      "removed": [],
+      "typeChange": [],
+      "source": "game\\client\\c_baseplayer.cpp:239 (clientclass)"
+    },
+    {
+      "table": "DT_BaseViewModel",
+      "oldProps": 16,
+      "newProps": 16,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": "game\\shared\\baseviewmodel_shared.cpp:637 (shared)"
+    },
+    {
+      "table": "DT_Beam",
+      "oldProps": 23,
+      "newProps": 23,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": "game\\shared\\beam_shared.cpp:192 (shared)"
+    },
+    {
+      "table": "DT_BoneFollower",
+      "oldProps": 3,
+      "newProps": 3,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_modelIndex"
+      ],
+      "source": "game\\client\\c_baseanimating.cpp:6719 (clientclass)"
+    },
+    {
+      "table": "DT_CFish",
+      "oldProps": 8,
+      "newProps": 8,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_CSRagdoll",
+      "oldProps": 16,
+      "newProps": 16,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_FireSmoke",
+      "oldProps": 7,
+      "newProps": 7,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nFlameFromAboveModelIndex",
+        "m_nFlameModelIndex"
+      ],
+      "source": "game\\client\\c_fire_smoke.cpp:83 (clientclass)"
+    },
+    {
+      "table": "DT_Func_Dust",
+      "oldProps": 12,
+      "newProps": 12,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_FuncAreaPortalWindow",
+      "oldProps": 5,
+      "newProps": 5,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_iBackgroundModelIndex"
+      ],
+      "source": "game\\client\\c_func_areaportalwindow.cpp:48 (clientclass)"
+    },
+    {
+      "table": "DT_LocalPlayerExclusive",
+      "oldProps": 20,
+      "newProps": 19,
+      "added": [],
+      "removed": [
+        "m_hLastWeapon"
+      ],
+      "typeChange": [],
+      "source": "game\\client\\c_baseplayer.cpp:198 (recv)"
+    },
+    {
+      "table": "DT_Plasma",
+      "oldProps": 7,
+      "newProps": 7,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nGlowModelIndex",
+        "m_nPlasmaModelIndex",
+        "m_nPlasmaModelIndex2"
+      ],
+      "source": "game\\client\\c_plasma.cpp:160 (clientclass)"
+    },
+    {
+      "table": "DT_TEBloodSprite",
+      "oldProps": 9,
+      "newProps": 9,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nDropModel",
+        "m_nSprayModel"
+      ],
+      "source": "game\\client\\c_te_bloodsprite.cpp:54 (recv)"
+    },
+    {
+      "table": "DT_TEBreakModel",
+      "oldProps": 12,
+      "newProps": 12,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEBubbles",
+      "oldProps": 7,
+      "newProps": 7,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEBubbleTrail",
+      "oldProps": 7,
+      "newProps": 7,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEClientProjectile",
+      "oldProps": 6,
+      "newProps": 6,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEExplosion",
+      "oldProps": 9,
+      "newProps": 9,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEFizz",
+      "oldProps": 5,
+      "newProps": 5,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEGlowSprite",
+      "oldProps": 6,
+      "newProps": 6,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TELargeFunnel",
+      "oldProps": 3,
+      "newProps": 3,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TEPhysicsProp",
+      "oldProps": 13,
+      "newProps": 13,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TerrorGameRules",
+      "oldProps": 48,
+      "newProps": 49,
+      "added": [
+        "m_bWaterSlowdownEnabled"
+      ],
+      "removed": [],
+      "typeChange": [],
+      "source": "game\\shared\\terror\\terrorgamerules.cpp:124 (shared)"
+    },
+    {
+      "table": "DT_TESmoke",
+      "oldProps": 5,
+      "newProps": 5,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TESprite",
+      "oldProps": 5,
+      "newProps": 5,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_TESpriteSpray",
+      "oldProps": 7,
+      "newProps": 7,
+      "added": [],
+      "removed": [],
+      "typeChange": [
+        "m_nModelIndex"
+      ],
+      "source": null
+    },
+    {
+      "table": "DT_WeaponSpawn",
+      "oldProps": 13,
+      "newProps": 14,
+      "added": [
+        "m_flGlowRange"
+      ],
+      "removed": [],
+      "typeChange": [],
+      "source": "game\\client\\terror\\clientitemweaponspawn.cpp:89 (clientclass)"
+    }
+  ]
+}

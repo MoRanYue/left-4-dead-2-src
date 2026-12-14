@@ -31,6 +31,7 @@ private:
 	bool DoesLocalPlayerNeedAmmo( void );
 
 	CNetworkVar( int, m_weaponID );
+	CNetworkVar( float, m_flGlowRange );
 };
 
 

@@ -387,6 +387,7 @@ private:
 	CNetworkVar( bool, m_bIsVersusVoteRestarting );
 
 	CNetworkVar( bool, m_bChallengeModeActive );
+	CNetworkVar( bool, m_bWaterSlowdownEnabled );
 
 	CNetworkVar( unsigned int, m_iSacrificeEscapees );
 

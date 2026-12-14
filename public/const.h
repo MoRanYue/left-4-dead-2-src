@@ -54,7 +54,7 @@
 
 // BUGBUG: Reconcile with or derive this from the engine's internal definition!
 // FIXME: I added an extra bit because I needed to make it signed
-#define SP_MODEL_INDEX_BITS			11
+#define SP_MODEL_INDEX_BITS			12	// L4D2 2026 widened model indices from 11 to 12 bits
 
 // How many bits to use to encode an edict.
 #define	MAX_EDICT_BITS				11			// # of bits needed to represent max edicts
@@ -427,4 +427,3 @@ typedef CThreadNullMutex CSourceMutex;
 #endif
 
 #endif
-
