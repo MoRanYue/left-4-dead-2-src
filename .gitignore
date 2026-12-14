@@ -46,3 +46,10 @@ Release_*/
 RelWithDebInfo/
 Debug/
 Debug_*/
+# Ghidra artifacts (large or derived)
+build/ghidra/proj/
+build/ghidra/*.exe
+build/ghidra/*.obj
+build/ghidra/*.fidb
+build/ghidra/retail_server.dll
+build/ghidra/*.log
