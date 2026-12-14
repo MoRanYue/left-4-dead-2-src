@@ -1,4 +1,4 @@
-﻿# L4D2 沙箱启动（零售安装只读复用）
+# L4D2 沙箱启动（零售安装只读复用）
 
 本文说明 `build/run_sandbox.ps1` 的用法、目录布局、切换自编译 DLL 的方式和常见排障。目标是**不改动零售安装**（`E:\SteamLibrary\steamapps\common\Left 4 Dead 2`）的前提下，让引擎从沙箱目录加载 DLL 和资产。
 
@@ -461,3 +461,60 @@ VAC 安全服还会被本地拦截：未签名 `client.dll` 触发 `Host_Disallo
 
 再加上 VAC/Steam 认证（第 11 节）两道路障，结论不变：**自编译 bin 可自建服联机，
 不能加入 2026 零售专用服**。
+
+## 13. 2026 专用服强制全表实验：为什么仍然进不去（2026-12-14）
+
+### 13.1 让零售专用服走“全表”路径
+
+零售 srcds 的 `sv_sendtables` 是 `FCVAR_DEVELOPMENTONLY`（`engine\sv_client.cpp:47`），
+公开服里改不动。开发版判定见 `engine\host.cpp:4548`：
+
+```
+if ( g_bRunningFromPerforce || eUniverse == k_EUniverseBeta || eUniverse == k_EUniverseDev )
+    cv->EnableDevCvars();
+```
+
+而 `g_bRunningFromPerforce` 来自 `engine\host_cmd.cpp:1541-1545` 读取的
+`left4dead2\perforce.inf`（`FSKey=1095007878`）。实验步骤：
+
+1. 在专用服 `left4dead2\` 下放 `perforce.inf`（内容 `FSKey=1095007878`）；
+2. `cfg\server.cfg` 写入 `sv_lan 1` + `sm_cvar sv_sendtables 1`（该专用服自带 SourceMod）；
+3. `srcds.exe -console -condebug -insecure -game left4dead2 -ip 0.0.0.0 -port 23460 -maxplayers 31 +map c2m1_highway`。
+
+日志确认生效：`[SM] Changed cvar "sv_sendtables" to "1"`。
+
+### 13.2 零售服仍然不发 classinfo / sendtable
+
+自编译客户端 `-multirun +connect 172.17.0.1:23460`，抓到的 signon 消息流是：
+
+```
+svc_Print → svc_ServerInfo → net_Tick → net_SetConVar
+→ 17 × svc_CreateStringTable → net_SignonState → 之后全是 net_NOP
+```
+
+**没有 `svc_SendTable(9)`，也没有 `svc_ClassInfo(10)`**，即使全表路径已经打开。
+客户端自报 `tables=277 crc=0x51957671`；零售服 `svc_ServerInfo` 报 `m_nMaxClasses=278`。
+
+### 13.3 客户端本地建表的结果
+
+在 `CClientState::FinishSignonState_New`（`engine\client.cpp:1842`）里，加上 `-retailcompat` 启动参数且
+`m_pServerClasses == NULL` 时用本地 server.dll 建表（默认关闭，避免影响普通联机）：
+
+```
+DataTable_CreateClientTablesFromServerTables();
+DataTable_CreateClientClassInfosFromServerClasses( this );
+LinkClasses();
+RecvTable_CreateDecoders( serverGameDLL->GetStandardSendProxies(), false );
+```
+
+实测 `classes=277`（比 2026 服少 1 个，推测是新增的 `CScriptBaseButton`），实体流随后崩在
+`RecvTable_MergeDeltas`（`engine\dt_recv_eng.cpp:657`）——2026 的属性索引/位宽与 2013
+解码器对不上，属于协议级差异。`CL_CopyNewEntity` 的 `m_pServerClasses` 空指针检查
+（`engine\cl_ents_parse.cpp:332`）保留作防御。
+
+### 13.4 结论
+
+2026 专用服需要“2026 的 ServerClass 清单 + 属性表 + 解码器”，仅靠 2013 源码打补丁
+补不出来；即便补齐，还要过 VAC 与 Steam 认证（第 11 节）。本仓库保留的实验代码默认
+不激活（仅在服务器不发 classinfo 时触发），普通自建服联机不受影响。
+`build\srcds_ctl.ps1` 是实验用的 srcds 控制脚本（stdin 通道），不属于正常游戏流程。

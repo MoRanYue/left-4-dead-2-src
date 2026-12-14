@@ -25,6 +25,8 @@
 #include "decal.h"
 #include "networkstringtableclient.h"
 #include "dt_send_eng.h"
+#include "dt_common_eng.h"
+#include "dt_recv_eng.h"
 #include "server.h"
 #include "sv_main.h"
 #include "eiface.h"
@@ -1839,6 +1841,21 @@ void CClientState::FinishSignonState_New()
 	// make sure we're still in the right signon state
 	if (m_nSignonState != SIGNONSTATE_NEW)
 		return;
+
+	// 2026-retail compatibility experiment (opt-in): retail servers do not send
+	// svc_classinfo/svc_sendtable during signon. Enable with -retailcompat when probing
+	// such a server; normal (2013/self-built) servers still send classinfo and skip this.
+	if ( CommandLine()->CheckParm( "-retailcompat" ) && !m_pServerClasses && serverGameDLL )
+	{
+		DataTable_CreateClientTablesFromServerTables();
+		DataTable_CreateClientClassInfosFromServerClasses( this );
+		LinkClasses();
+		if ( !RecvTable_CreateDecoders( serverGameDLL->GetStandardSendProxies(), false ) )
+		{
+			Host_EndGame( true, "local class setup: CreateDecoders failed." );
+			return;
+		}
+	}
 
 	if ( !m_bMarkedCRCsUnverified )
 	{

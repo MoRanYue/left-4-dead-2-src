@@ -329,6 +329,10 @@ void CL_CopyNewEntity(
 	}
 
 	// Delete the entity.
+	if ( !GetBaseLocalClient().m_pServerClasses )
+	{
+		return;
+	}
 	ClientClass *pClass = GetBaseLocalClient().m_pServerClasses[iClass].m_pClientClass;
 	bool bNew = false;
 	if ( ent )

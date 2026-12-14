@@ -53,3 +53,4 @@ build/ghidra/*.obj
 build/ghidra/*.fidb
 build/ghidra/retail_server.dll
 build/ghidra/*.log
+build/srcds_ctl.txt
