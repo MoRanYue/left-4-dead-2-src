@@ -48,6 +48,15 @@ private:
 
 
 //--------------------------------------------------------------------------------------------------------
+// CScriptBaseButton - script-driven button (2026 retail addition; table = baseclass only)
+class C_ScriptBaseButton : public C_BaseButton
+{
+public:
+	DECLARE_CLASS( C_ScriptBaseButton, C_BaseButton );
+	DECLARE_CLIENTCLASS();
+};
+
+//--------------------------------------------------------------------------------------------------------
 //
 //	CButtonTimed - func_button_timed
 //

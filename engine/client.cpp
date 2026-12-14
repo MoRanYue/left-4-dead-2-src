@@ -25,6 +25,9 @@
 #include "decal.h"
 #include "networkstringtableclient.h"
 #include "dt_send_eng.h"
+#include "server.h"
+#include "sv_main.h"
+#include "eiface.h"
 #include "ents_shared.h"
 #include "cl_ents_parse.h"
 #include "cl_entityreport.h"
@@ -216,6 +219,16 @@ void CClientState::SendClientInfo( void )
 {
 	CLC_ClientInfo info;
 	
+	// 2026-retail compatibility: a pure client never runs SV_SpawnServer, so the
+	// engine's send tables are never initialized and SendTable_GetCRC() would be 0.
+	// Retail servers compare that CRC and drop us with "Server uses different class
+	// tables". The server game DLL is loaded on clients too (Sys_LoadGameDLL), and it
+	// has the exact same table definitions the server uses, so build them from there.
+	if ( SendTable_GetNum() == 0 && serverGameDLL )
+	{
+		SV_InitSendTables( serverGameDLL->GetAllServerClasses() );
+		Msg( "[sendtable] client init: tables=%d crc=%08X\n", SendTable_GetNum(), SendTable_GetCRC() );
+	}
 	info.m_nSendTableCRC = SendTable_GetCRC();
 	info.m_nServerCount = m_nServerCount;
 	info.m_bIsHLTV = false;

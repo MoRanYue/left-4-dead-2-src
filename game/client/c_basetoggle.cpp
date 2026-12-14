@@ -26,6 +26,12 @@ IMPLEMENT_CLIENTCLASS_DT( C_BaseButton, DT_BaseButton, CBaseButton )
 	RecvPropBool( RECVINFO( m_usable ) ),
 END_RECV_TABLE()
 
+//--------------------------------------------------------------------------------------------------------
+// 2026 retail: CScriptBaseButton derives from CBaseButton and sends only its baseclass table.
+IMPLEMENT_CLIENTCLASS_DT( C_ScriptBaseButton, DT_ScriptBaseButton, CScriptBaseButton )
+	RecvPropDataTable( "baseclass", 0, 0, &REFERENCE_RECV_TABLE( DT_BaseButton ) ),
+END_RECV_TABLE()
+
 
 //--------------------------------------------------------------------------------------------------------
 bool C_BaseButton::IsPotentiallyUsable( void )

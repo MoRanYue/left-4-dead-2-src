@@ -1,4 +1,4 @@
-# L4D2 沙箱启动（零售安装只读复用）
+﻿# L4D2 沙箱启动（零售安装只读复用）
 
 本文说明 `build/run_sandbox.ps1` 的用法、目录布局、切换自编译 DLL 的方式和常见排障。目标是**不改动零售安装**（`E:\SteamLibrary\steamapps\common\Left 4 Dead 2`）的前提下，让引擎从沙箱目录加载 DLL 和资产。
 
@@ -388,7 +388,7 @@ Windows 默认只允许管理员或开启 Developer Mode 的用户创建符号�
 本轮验证前后对零售目录做过 Steam「验证游戏文件完整性」，上述结果复现；除沙箱写入的
 `left4dead2\screenshots` 外，零售安装未被修改。
 
-## 10. 与 2026 零售服务器的联机兼容性
+## 11. 与 2026 零售服务器的联机兼容性
 
 零售版当前为 `PatchVersion=2.2.4.3`、`NetworkVersion=2.1.0.0`（2026-11 更新）。实测两个方向：
 
@@ -416,3 +416,48 @@ VAC 安全服还会被本地拦截：未签名 `client.dll` 触发 `Host_Disallo
 
 附带发现：零售客户端与自编译客户端可同机共存，但需给其中一份的 `bin\launcher.dll` 改掉
 `hl2_singleton_mutex` 互斥名，否则会弹 `Only one instance of the game can be running at one time.`
+## 12. 客户端网络表初始化与 2026 表对齐（2026-12-14）
+
+### 12.1 纯客户端必须自己初始化 send table
+
+`SendTable_Init` 在全仓库只有 `engine\sv_main.cpp:990`（`SV_InitSendTables`，由
+`sv_main.cpp:1162` 调用），纯客户端从不调用它，因此 `g_SendTableCRC` 恒为 0。
+而 `engine\sv_client.cpp:1012` 的服务端判定是
+`m_nSendtableCRC != SendTable_GetCRC()`，客户端发 0 必然被判"表不同"。
+
+补丁：`engine\client.cpp` 的 `CClientState::SendClientInfo` 在 `SendTable_GetNum() == 0`
+且 `serverGameDLL` 可用时，用 `SV_InitSendTables( serverGameDLL->GetAllServerClasses() )`
+初始化客户端表并打印 `[sendtable] client init: tables=N crc=XXXXXXXX`。
+客户端本来就加载 `server.dll`（`engine\sys_dll.cpp:1287`），所以这一步不需要额外模块。
+
+### 12.2 按 2026 零售 dump 对齐网络表
+
+依据 `build\ghidra\sendtables_2026.json`（304 表 / 1960 属性）与
+`SENDTABLES_DIFF.md` 的差异，已改：
+
+- `public\const.h`：`SP_MODEL_INDEX_BITS` 11 → 12（2026 的 `m_nModelIndex` 是 12 位）；
+- `DT_BasePlayer` 增加 `m_hLastWeapon`，`DT_LocalPlayerExclusive` 删除它（客户端
+  `c_baseplayer.cpp` 与服务端 `player.cpp` 两侧同步迁移）；
+- `DT_TerrorGameRules` 增加 `m_bWaterSlowdownEnabled`（bool，1 位，无符号）；
+- `DT_WeaponSpawn` 增加 `m_flGlowRange`（float，0 位，`SPROP_CHANGES_OFTEN`）；
+- 新增客户端网络类 `C_ScriptBaseButton`（`c_basetoggle.h/.cpp`，
+  `DT_ScriptBaseButton` 只有 `baseclass → DT_BaseButton`）。
+
+### 12.3 自编译客户端 ↔ 自编译服务端已可联机
+
+沙箱内用 `-multirun` 起两个进程：一个 listen 服（`+map c1m1_hotel +sv_lan 1
++hostport 27016`），一个客户端 `+connect 172.17.0.1:27016`，结果：
+`Connected to 172.17.0.1:27016`、Map c1m1_hotel、Players 2、`unpaused the game`。
+
+### 12.4 为什么仍然连不上零售服
+
+即使表内容对齐，CRC 还依赖**表的注册顺序**：`SendTable_ComputeCRC` 按 `g_SendTables`
+顺序逐个哈希（`engine\dt_send_eng.cpp:1139-1183`），而顺序由各模块 `IMPLEMENT_SERVERCLASS_ST`
+的链接顺序决定；我们重建的二进制与零售 2026 的顺序不同，CRC 不可能天然相等。
+
+把零售 `server.dll` 直接塞进沙箱当表提供者也不可行：2026 server.dll 启动时
+`ConVar::ChangeStringValue`（`convar.cpp:864`）就崩在 2013 engine 的 cvar 联动上
+（`Parent cvar in server.dll not allowed (spit_scaling_min_scale)`），ABI 不兼容。
+
+再加上 VAC/Steam 认证（第 11 节）两道路障，结论不变：**自编译 bin 可自建服联机，
+不能加入 2026 零售专用服**。
