@@ -44,7 +44,9 @@ enum MaterialVarType_t
 	MATERIAL_VAR_TYPE_MATERIAL,
 };
 
-typedef unsigned short MaterialVarSym_t;
+// xbet: CUtlSymbolTable was widened to 32-bit symbol ids; a 16-bit MaterialVarSym_t
+// truncated them (invalid symbol -> String() returned a wild pointer in SymbolMatches).
+typedef UtlSymId_t MaterialVarSym_t;
 
 class IMaterialVar
 {

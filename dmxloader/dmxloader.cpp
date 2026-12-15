@@ -57,11 +57,24 @@ void DecommitDMXMemory()
 //-----------------------------------------------------------------------------
 void* DMXAlloc( size_t size )
 {
-	Assert( s_bInDMXContext );
-	if ( !s_bInDMXContext )
-		return 0;
-	MEM_ALLOC_CREDIT();
-	return s_DMXAllocator.Alloc( size, false );
+	// xbet: 2026 retail particle files reference attributes that are missing from
+	// the 2013 schema. UnpackIntoStructure() then builds a temporary default
+	// attribute, which allocates here. That path can either run outside a DMX
+	// context or outlive the 2 MB memory stack. Returning NULL made
+	// CDmxAttribute::Unserialize() dereference a NULL float* ("%f" -> fstp [ebx]).
+	// All DMX memory is arena-owned (never individually freed), so fall back to
+	// the process heap instead of failing.
+	void *p = NULL;
+	if ( s_bInDMXContext )
+	{
+		MEM_ALLOC_CREDIT();
+		p = s_DMXAllocator.Alloc( size, false );
+	}
+	if ( !p )
+	{
+		p = malloc( size );
+	}
+	return p;
 }
 
 
