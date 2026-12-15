@@ -57,8 +57,13 @@ enum
 // Internal maximums for sizes. Don't use directly, use IMaterialSystem::GetMaxToRender()
 enum
 {
-	INDEX_BUFFER_SIZE  = 32768,
-	DYNAMIC_VERTEX_BUFFER_MEMORY = ( 1024 + 512 ) * 1024,
+	// Dynamic index buffer capacity in indices (65536 * 2 bytes = 128 KiB). This does not change
+	// the index width: DX9 dynamic meshes still use 16-bit indices, so their values cap at 65535.
+	INDEX_BUFFER_SIZE  = 65536,
+	// 4 MiB lets one dynamic batch reach the 16-bit vertex ceiling (65535 vertices) for vertex
+	// formats up to 64 bytes. Keep VERTEX_BUFFER_SIZE at 32768: it is only the initial sizing
+	// hint for the shared buffer, whose real capacity is this byte budget divided by vertex size.
+	DYNAMIC_VERTEX_BUFFER_MEMORY = 4 * 1024 * 1024,
 	DYNAMIC_VERTEX_BUFFER_MEMORY_SMALL = 384 * 1024, // Only allocate this much during map transitions
 };
 
@@ -3425,8 +3430,8 @@ inline void CMeshBuilder::ComputeNumVertsAndIndices( int *pMaxVertices, int *pMa
 	}
 
 	// FIXME: need to get this from meshdx8.cpp, or move it to somewhere common
-	Assert( *pMaxVertices <= 32768 );
-	Assert( *pMaxIndices <= 32768 );
+	Assert( *pMaxVertices <= 65535 );			// 16-bit index values address at most 65536 vertices
+	Assert( *pMaxIndices <= INDEX_BUFFER_SIZE );
 }
 
 

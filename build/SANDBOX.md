@@ -829,3 +829,54 @@ sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -con
 - 23:53:25 启动零售 `srcds.exe`（端口 23462，地图 `c2m1_highway`，`sv_sendtables=1`）；随后启动自编译客户端：`-steam -insecure -retailcompat -multirun +connect 172.17.0.1:23462`。
 - 结果：客户端 `console.log` 出现 `Connected to 172.17.0.1:23462`、`Map: c2m1_highway`、`Players: 1 (0 bots) / 4 humans`、`Receiving uncompressed update from server`；srcds 日志出现 `Client "墨染月𝑴𝑹𝒀" connected (172.17.0.1:27005)` 与 `Server waking up from hibernation`。在脚本 60 秒观察窗内客户端保持存活、未被踢出，`veh_crash.log` 无访问违例（只有 `graphics-hook32` 的良性 0x40010006 调试打印）；脚本结束时按设计（`-KeepClient`/`-NoSrv` 均未传）清理了客户端与 srcds 进程。即 32 位符号 ABI 收尾与重链之后，**客户端仍能连上并停留在 2026 零售服的地图里**。
 - 已知遗留（不影响开图）：客户端日志有 7 条增量解码守卫输出——`[dt] out-of-range prop index 922 (nProps=565) in table DT_TerrorPlayer` 与 `[dt] out-of-range prop index 1722 (nProps=524) in table DT_SurvivorBot`（`delta merge stopped for this table` / `baseline kept`）。这是 §17 所记 2026 零售服实例基线与 2013 客户端对这两个表的位段尚未完全对齐的协议兼容遗留：连接稳定，但这两类实体的部分增量状态会停在旧基线，游戏性可能不完整。本地开图（19.3）不受影响。
+
+## 20. DX9 动态网格缓冲扩容：索引容量 65536、动态 VB 预算 4 MiB（2026-12-16 凌晨）
+
+问题：能否把 shaderapi 的 index buffer / vertex buffer 从 32768 升到 65535？源码结论是：真正起作用的不是 `VERTEX_BUFFER_SIZE`，而是 `public\materialsystem\imesh.h` 里的 `INDEX_BUFFER_SIZE` 与 `DYNAMIC_VERTEX_BUFFER_MEMORY`。`VERTEX_BUFFER_SIZE=32768` 只是构造共享动态 VB 时的初始 sizing 参数（`meshdx8.cpp` 的 `FindOrCreateVertexBuffer`），实际容量由 `dynamicvb.h` 的 `ChangeConfiguration` 用**字节预算 ÷ 顶点格式大小**计算，并受 16 位索引的 65535 顶点上限钳制；它还用来给两个 32768 顶点的静态辅助缓冲定性，因此本次保持不动。
+
+### 20.1 修改
+
+- `public\materialsystem\imesh.h`：`INDEX_BUFFER_SIZE` 32768 → **65536**（动态索引缓冲 64 KiB → 128 KiB，可容纳的索引个数翻倍）；`DYNAMIC_VERTEX_BUFFER_MEMORY` 1.5 MiB → **4 MiB**。32 / 48 / 64 字节顶点格式下，单批顶点上限从原来的 32768 / 21845 / 16384 变成 65535 / 65535 / 65535（先按字节预算相除，再在 `CMeshMgr::GetMaxToRender` 等处钳到 65535）。48 字节格式正是此前看到 32768 这个数的来源。
+- `DYNAMIC_VERTEX_BUFFER_MEMORY_SMALL` 保持 384 KiB（只用于过图，不影响正常游玩）；未改 `VERTEX_BUFFER_SIZE`。
+- `CMeshBuilder::ComputeNumVertsAndIndices` 的两条调试断言同步为 `*pMaxVertices <= 65535`、`*pMaxIndices <= INDEX_BUFFER_SIZE`（Release 中 `Assert` 为空，仅保持调试一致性）。
+- **没有**把索引从 16 位扩成 32 位：DX9 动态路径仍是 `D3DFMT_INDEX16`、`CIndexBuilder::Index(unsigned short)`，单批最多 65536 个索引、最大索引值 65535。其他后端/stub 里硬编码的 32768 未动；不涉及协议，联机兼容性不受影响。
+
+### 20.2 构建、部署与二进制核对
+
+改动涉及两个独立 VPC 工程、两个 DLL，必须都重编并一起部署：
+
+```
+pwsh -NoProfile -File build\build_module.ps1 -ProjectDir materialsystem -VpcArgs '+materialsystem','/left4dead2' -DropChromeHtml
+pwsh -NoProfile -File build\build_module.ps1 -ProjectDir materialsystem\shaderapidx9 -VpcArgs '+shaderapidx9','/left4dead2' -DropChromeHtml
+```
+
+两步均 `EXIT=0`。把以下 4 个文件从各自 Release 复制到 `build\selfbin\Release_left4dead2\` 后执行 `pwsh -NoProfile -File build\run_sandbox.ps1 -Rebuild -NoLaunch`（结果 `61 total, 26 self-built, 35 retail`，`symbols: 26 PDB(s)`）：
+
+- `materialsystem\Release\materialsystem.dll` / `.pdb`（1,104,896 B，2026-12-16 00:39:51）
+- `materialsystem\shaderapidx9\Release\shaderapidx9.dll` / `.pdb`（1,583,616 B，2026-12-16 00:40:58）
+
+二进制核对（新旧 DLL 直接比字节）：
+
+- 新 `shaderapidx9.dll` 中 `CMeshMgr::GetMaxIndicesToRender` 从 `mov eax,8000h; ret`（`B8 00 80 00 00 C3`）变为 `mov eax,10000h; ret`（`B8 00 00 01 00 C3`，RVA `0xA5CD0`）。
+- 同文件构造动态 VB 的实参从 `push 180000h`（1.5 MiB）变为 `push 400000h`（4 MiB；`68 00 00 40 00`，RVA `0xA21A1`）。
+- 新 `materialsystem.dll` 中 `CMatQueuedRenderContext::GetMaxIndicesToRender` 的返回立即数也由 `8000h` 变为 `10000h`（RVA `0x442B0`）。
+- `sandbox\bin\materialsystem.dll`、`sandbox\bin\shaderapidx9.dll` 的 SHA256 与各自 Release 产物一致，时间戳为 00:39:51 / 00:40:58。
+
+### 20.3 实机验证（2026-12-16 00:43–00:45）
+
+先结束旧的沙箱测试进程，再用 §19.3 相同命令从 `sandbox\` 启动（PID 45160，本地建服 c1m1_hotel）：
+
+```
+sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -condebug +map c1m1_hotel +sv_lan 1
+```
+
+- 启动后 20 s `ALIVE responding=True`，45 s 仍存活；**112 s 时仍在运行**（`Responding=True`、工作集约 790 MB、峰值 820.7 MB、CPU 135 s、窗口标题 “Left 4 Dead 2”）。
+- 游戏内截图（第一人称、手电筒与 HUD 正常）：`build\map_c1m1_hotel_capbuffers.png`（本地证据，不入库）。
+- `sandbox\left4dead2\console.log`：`Host_NewGame on map c1m1_hotel`、`Map: c1m1_hotel`、`Players: 1 (0 bots) / 4 humans`、`Receiving uncompressed update from server`、`VAC secure mode disabled`；搜索 `too many / out of memory / unable to lock / vertex buffer / index buffer / Assertion / Fatal error / Engine error` 无新增错误（仅匹配到正常的 `VAC secure mode disabled`）。
+- `sandbox\veh_crash.log` 只有 8 条 `graphics-hook32.dll` 的良性 `0x40010006`（DBG_PRINTEXCEPTION_C）调试打印，没有 `0xC0000005`；`sandbox\` 下没有新 `.mdmp`。
+- 证据日志：`build\_matsys_cap_build.log`、`build\_shaderapidx9_cap_build.log`、`build\_stage_capbuffers.log`（本地构建日志，不入库）。
+
+### 20.4 边界与后续
+
+- 本次仅做静态容量计算 + 编译产物核对 + 开图稳定性验证，**未做性能基准，也未构造强制超过 65535 顶点/索引的大网格场景**。动态缓冲增量约 +2.5 MiB VB + 64 KiB IB。
+- 每批上限仍是 16 位索引的 65535 个顶点（索引 0..65535）；要超过必须改 `D3DFMT_INDEX32`、`CIndexBuilder`/接口和引擎调用方。若需要把批次数从 65535 提到 65536 个顶点也要逐处审计 `65535` 钳制与 `0xFFFF` 哨兵，不在本次范围。
