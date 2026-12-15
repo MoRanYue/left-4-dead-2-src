@@ -824,6 +824,8 @@ sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -con
 - `bitmap\imagebyteswap.cpp`：X360 端序代码改为显式 `HAVE_X360_XDK` 开关。
 - `build\build_module.ps1`：影子库列表扩到 21 个库名。
 
-### 19.5 仍未完成
+### 19.5 回归：重连 2026 零售 insecure 服务器（`build\retail_test.ps1 -ClientWait 60`）
 
-- 以上验证是**本地 `+map c1m1_hotel`**。自编译客户端重新连接 2026 零售 insecure 服务器（`172.17.0.1:23462` / `c2m1_highway`）并长时间停留在内的目标尚未在本次改动后复测；此前 §17 在部分修复下曾成功进服，但 32 位符号 ABI 收尾和这次重链改变了所有模块，需要重新跑 `build\retail_test.ps1`（或手动 `-steam`）确认。
+- 23:53:25 启动零售 `srcds.exe`（端口 23462，地图 `c2m1_highway`，`sv_sendtables=1`）；随后启动自编译客户端：`-steam -insecure -retailcompat -multirun +connect 172.17.0.1:23462`。
+- 结果：客户端 `console.log` 出现 `Connected to 172.17.0.1:23462`、`Map: c2m1_highway`、`Players: 1 (0 bots) / 4 humans`、`Receiving uncompressed update from server`；srcds 日志出现 `Client "墨染月𝑴𝑹𝒀" connected (172.17.0.1:27005)` 与 `Server waking up from hibernation`。在脚本 60 秒观察窗内客户端保持存活、未被踢出，`veh_crash.log` 无访问违例（只有 `graphics-hook32` 的良性 0x40010006 调试打印）；脚本结束时按设计（`-KeepClient`/`-NoSrv` 均未传）清理了客户端与 srcds 进程。即 32 位符号 ABI 收尾与重链之后，**客户端仍能连上并停留在 2026 零售服的地图里**。
+- 已知遗留（不影响开图）：客户端日志有 7 条增量解码守卫输出——`[dt] out-of-range prop index 922 (nProps=565) in table DT_TerrorPlayer` 与 `[dt] out-of-range prop index 1722 (nProps=524) in table DT_SurvivorBot`（`delta merge stopped for this table` / `baseline kept`）。这是 §17 所记 2026 零售服实例基线与 2013 客户端对这两个表的位段尚未完全对齐的协议兼容遗留：连接稳定，但这两类实体的部分增量状态会停在旧基线，游戏性可能不完整。本地开图（19.3）不受影响。
