@@ -2810,19 +2810,20 @@ IMaterialVar *CMaterial::FindVarFast( char const *pVarName, unsigned int *pCache
 	tokencache_t *pToken = reinterpret_cast<tokencache_t *>(pCacheData);
 	PrecacheVars();
 
-	if ( pToken->cached )
+	// xbet: the old tokencache_t packed a 16-bit symbol plus an 8-bit varIndex and two
+	// flag bits. With 32-bit symbol ids the stored symbol was truncated, so the
+	// material system index was bogus (or worse, a wild pointer reached SymbolMatches).
+	// We now keep the full symbol id in the opaque cache word and resolve it through
+	// the shader parameter symbol table each time.
+	if ( pToken->symbol != 0 )
 	{
-		if ( !pToken->subrect && ( pToken->varIndex < m_VarCount ) && ( m_pShaderParams[pToken->varIndex]->GetNameAsSymbol() == pToken->symbol ) )
-			return m_pShaderParams[pToken->varIndex];
-		// FIXME: Could look for flags here too...
-		if ( !IMaterialVar::SymbolMatches(pVarName, pToken->symbol) )
+		if ( pToken->symbol != UTL_INVAL_SYMBOL && !IMaterialVar::SymbolMatches(pVarName, pToken->symbol) )
 		{
 			pToken->symbol = IMaterialVar::FindSymbol(pVarName);
 		}
 	}
 	else
 	{
-		pToken->cached = true;
 		pToken->symbol = IMaterialVar::FindSymbol(pVarName);
 	}
 
@@ -2832,15 +2833,12 @@ IMaterialVar *CMaterial::FindVarFast( char const *pVarName, unsigned int *pCache
 		{
 			if (m_pShaderParams[i]->GetNameAsSymbol() == pToken->symbol)
 			{
-				pToken->varIndex = i;
-				pToken->subrect = false;
 				return m_pShaderParams[i];
 			}
 		}
 	}
 	return NULL;
 }
-
 //-----------------------------------------------------------------------------
 // Lovely material properties
 //-----------------------------------------------------------------------------

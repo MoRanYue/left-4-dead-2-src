@@ -357,9 +357,9 @@ CSoundParametersInternal::CSoundParametersInternal( const CSoundParametersIntern
 
 CSoundParametersInternal::~CSoundParametersInternal()
 {
-	if ( m_nSoundNames > 1 )
+	if ( m_nSoundNames && m_pSoundNames )
 		free(m_pSoundNames );
-	if ( m_nConvertedNames > 1 )
+	if ( m_nConvertedNames && m_pConvertedNames )
 		free( m_pConvertedNames);
 
 	m_pConvertedNames = NULL;
@@ -380,9 +380,9 @@ void CSoundParametersInternal::SetGameData( KeyValues *src )
 
 void CSoundParametersInternal::CopyFrom( const CSoundParametersInternal& src )
 {
-	if ( m_nSoundNames > 1 )
+	if ( m_nSoundNames && m_pSoundNames )
 		free(m_pSoundNames);
-	if ( m_nConvertedNames > 1 )
+	if ( m_nConvertedNames && m_pConvertedNames )
 		free(m_pConvertedNames);
 
 	channel = src.channel;
@@ -395,15 +395,8 @@ void CSoundParametersInternal::CopyFrom( const CSoundParametersInternal& src )
 	m_nSoundNames = src.m_nSoundNames;
 	if ( m_nSoundNames )
 	{
-		if ( m_nSoundNames > 1 )
-		{
-			m_pSoundNames = (SoundFile*)malloc( sizeof(SoundFile)*m_nSoundNames);
-			memcpy( m_pSoundNames, src.m_pSoundNames, m_nSoundNames * sizeof(SoundFile) );
-		}
-		else
-		{
-			m_pSoundNames = src.m_pSoundNames;
-		}
+		m_pSoundNames = (SoundFile*)malloc( sizeof(SoundFile)*m_nSoundNames);
+		memcpy( m_pSoundNames, src.m_pSoundNames, m_nSoundNames * sizeof(SoundFile) );
 	}
 	else
 	{
@@ -413,15 +406,8 @@ void CSoundParametersInternal::CopyFrom( const CSoundParametersInternal& src )
 	m_nConvertedNames = src.m_nConvertedNames;
 	if ( m_nConvertedNames )
 	{
-		if ( m_nConvertedNames > 1 )
-		{
-			m_pConvertedNames = (SoundFile*)malloc( sizeof(SoundFile)*m_nConvertedNames);
-			memcpy( m_pConvertedNames, src.m_pConvertedNames, m_nConvertedNames * sizeof(SoundFile) );
-		}
-		else
-		{
-			m_pConvertedNames = src.m_pConvertedNames;
-		}
+		m_pConvertedNames = (SoundFile*)malloc( sizeof(SoundFile)*m_nConvertedNames);
+		memcpy( m_pConvertedNames, src.m_pConvertedNames, m_nConvertedNames * sizeof(SoundFile) );
 	}
 	else
 	{
@@ -571,33 +557,11 @@ void CSoundParametersInternal::SoundLevelFromString( const char *sz )
 
 void CSoundParametersInternal::AddToTail( SoundFile **pDest, uint16 *pDestCount, const SoundFile &source )
 {
+	// 32-bit CUtlSymbol (4 bytes) makes SoundFile (6 bytes) larger than the 4-byte
+	// pointer slot the old code packed a single entry into. Always keep a heap array.
 	(*pDestCount)++;
-	if ( *pDestCount == 1 )
-	{
-		// NOTE: when there's only one soundfile in the list, we store it
-		// packed into the pointer itself, the four bytes for the pointer is just used to store the sound file!
-		COMPILE_TIME_ASSERT( sizeof(SoundFile) <= sizeof(SoundFile *) );
-		*((SoundFile *)(pDest)) = source;
-	}
-	else
-	{
-		SoundFile temp;
-		if ( *pDestCount == 2 )
-		{
-			// Copying from a list of one soundfile. Save off the struct
-			// packed into the pointer field.
-			temp = *((SoundFile *)(pDest));
-			*pDest = NULL;
-		}
-
-		*pDest = (SoundFile *)realloc( *pDest, (*pDestCount) * sizeof(SoundFile) );
-		(*pDest)[ *pDestCount - 1 ] = source;
-
-		if ( *pDestCount == 2 )
-		{
-			(*pDest)[0] = temp;
-		}
-	}
+	*pDest = (SoundFile *)realloc( *pDest, (*pDestCount) * sizeof(SoundFile) );
+	(*pDest)[ *pDestCount - 1 ] = source;
 }
 
 #endif // !_STATIC_LINKED || SOUNDEMITTERSYSTEM_DLL

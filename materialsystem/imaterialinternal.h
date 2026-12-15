@@ -37,10 +37,11 @@ class KeyValues;
 
 struct tokencache_t
 {
-	unsigned short symbol;
-	unsigned char varIndex;
-	unsigned char cached : 1;
-	unsigned char subrect : 1;
+	// xbet: MaterialVarSym_t is 32-bit now (CUtlSymbolTable symbol ids were widened).
+	// This word is caller-owned opaque cache storage (unsigned int), so keep it 4 bytes
+	// and store the full symbol id directly. 0 = not computed yet, UTL_INVAL_SYMBOL =
+	// computed but the name is not in the material var symbol table.
+	unsigned int symbol;
 };
 
 

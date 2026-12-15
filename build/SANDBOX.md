@@ -778,3 +778,52 @@ git restore lib/public                                # 还原被构建覆盖的
 ```
 
 说明：`symfix_rebuild_libs.ps1` 会删除旧的库输出以保证 MSBuild 真正重新归档；两个 `symfix_*.ps1` 脚本沿用本机路径 `D:\GITHUB\left-4-dead-2`，与 `build\retail_test.ps1` 等本地脚本一致。
+
+## 19. 收尾：清掉 32 位符号 ABI 改造残留的旧预编译库，终于带着地图进游戏（2026-12-15 夜）
+
+§18 之后，菜单能起来，但一进地图/操作界面仍会随机崩在看起来毫不相干的地方。逐条追下去，几乎全是同一个主题：**只要还有一个 2013 年的旧 `.lib` 被链进来，它内联的 16 位 `CUtlSymbol` 访问就会和新 DLL 的 32 位布局错位。**
+
+### 19.1 症状与根因
+
+| 症状（VEH 栈顶） | 实际原因 | 修复 |
+|---|---|---|
+| `vguimatsurface`/`gameui` 里 `CButton::SetArmed` 读了非法地址 | `Button.h` 的位域/符号字段仍按 16 位 `UtlSymId_t` 布局 | 宽为 32 位符号并重链（commit `3a003d94`） |
+| `dmxloader` 的 `DMXAlloc` 越界 / `MaterialVarSym_t` 截断 | 旧 `dmxloader.lib`、16 位材料符号缓存 `tokencache_t` | `DMXAlloc` 回退堆分配、`MaterialVarSym_t` 宽 32 位（commit `9c4852c8`）；`tokencache_t` 改为单个 `unsigned int symbol`，`CMaterial::FindVarFast` / `CMaterialSubRect::FindVarFast` 不再缓存 `varIndex`，统一用 `SymbolMatches` 校验并遍历查找 |
+| 选图/加载地图时崩在 `soundemittersystem!CUtlSymbolTable::String` ← `GetWaveName` ← `server!InternalPrecacheWaves`（`CWorld::Precache` 感染物预缓存） | `SoundFile` 为 `#pragma pack(1)`：4 字节 `CUtlSymbol` + `gender` + `available` = 6 字节，但 `CSoundParametersInternal` 仍把**单个元素直接塞进 4 字节的指针槽**（`m_nSoundNames == 1` 时 `GetSoundNames()` 返回 `(SoundFile *)&m_pSoundNames`），写 6 字节溢出并让符号 id 读成指针垃圾 | 取消单元素内联打包：`AddToTail` 一律 `realloc`，`GetSoundNames/GetConvertedNames` 始终返回堆指针，`CopyFrom` 一律分配，析构/`CopyFrom` 释放条件改为 `count && ptr`；`COMPILE_TIME_ASSERT` 改为 `sizeof(SoundFile) <= 8` |
+| 本地开图时 `engine!CGameServer::SpawnServer` 在 `mov eax,[edi]` 处读 `[0]`（EDI=0），紧接着 `server_spawn` 事件 | `matchmaking.dll` 仍是旧库链出来的：`CMatchExtensions::OnExtensionInterfaceUpdated` 按旧布局写 `m_exts@0x50`，新 reader 按 0x58+0xC=0x64 读，`GetIVEngineClient()` 返回错位 8 字节的 "接口指针"，随后 `CMatchTitle::OnEvent` 调到 `0x6e6f2065` 崩溃 | 重链 `matchmaking`（见 19.2）；`sv_main.cpp` 同时把 `GetUDPPort()/GetMapName()/GetMaxClients()/IsDedicated()` 提前到 `CreateEvent("server_spawn")` 之前取值，事件载荷不再依赖事件派发期间实时调用引擎（临时调试 `Msg("[spawn-event] ...")` 已在最终构建前删除） |
+
+### 19.2 真正的总根因：VPC 影子库快照到的是旧预编译库
+
+`build\build_module.ps1` 会把工程引用的 `lib\public\*.lib` 复制/修补到各模块的 `_libs_patched\` 影子目录。但源码 VPC 里不少库写的是**带路径的旧库文件**，例如 `matchmaking.vpc` 引用 `..\lib\public\matchmakingbase.lib`、`tier2.lib`、`tier3.lib`：当 `matchmakingbase` 项目刚重建完、还没把新库写回 `lib\public` 时，`matchmaking` 的影子目录里复制的仍是 2013 年的那一个——于是链接结果一半新（`matchmaking` 自己的 `.obj`）一半旧（`matchmakingbase.lib` 里的内联代码）。用 `dumpbin /headers` 看不到这个问题，最后是靠对 tlog 里的 `.obj`/`.lib` 成员统计 `CStringPoolIndex@CUtlSymbolTable@@G` 的字符串出现次数（16 位旧版 vs 32 位新版）定位的：旧 `lib\public\matchmakingbase.lib` 有 450 处旧模式、新构建为 0。
+
+处理：
+- 从源码重建并放入 overlay（`build\rebuilt_libs\`）的库，从 §18 的 7 个扩大到 **19 个**：新增 `tier2`、`tier3`、`matchmakingbase`、`appframework`、`bitmap`、`choreoobjects`、`matsys_controls`、`raytrace`、`videocfg`、`vtf`、`vpklib`、`shaderlib`；（`tier0`/`vstdlib` 的 DLL 在 §18 已重建）。每个库都确认旧 16 位模式为 0。
+- `build\build_module.ps1` 的 `$shadowNames` 扩为所有 21 个 overlay/相关库名，确保 `AdditionalDependencies` 里即使出现裸库名也被剥掉、只走影子目录里的 overlay。
+- `bitmap\imagebyteswap.cpp`：泄露树不含 `x360xdk`（编译 `bitmap` 时报缺 `..\x360xdk\include\win32\vs2005\d3d9.h`）。把四处 X360 端序转换代码的开关改为 `defined(HAVE_X360_XDK)`（PC 构建不定义该宏即整段剔除），使 `bitmap.lib` 与 `matsys_controls.lib` 能重建干净。
+- 重新跑 `build\symfix_relink.ps1`，22 个模块全部 `EXIT=0`（状态见 `build\symfix_status2.txt`）。把 23 个更新的 DLL+PDB 从各自 Release 目录复制回 `build\selfbin\Release_left4dead2\`（`tier0.dll`/`vstdlib.dll` 未变），再 `pwsh -File build\run_sandbox.ps1 -Rebuild -NoLaunch`：`61 total, 26 self-built, 35 retail`，`symbols: 26 PDB(s)`。
+- 提醒：重建静态库会覆盖被跟踪的 `lib\public\*.lib`，每次构建后 `git restore lib/public`；真正参与链接的是 `build\rebuilt_libs\` 里的副本（被 `.gitignore` 忽略，不会进提交）。
+
+### 19.3 最终验证（2026-12-15 23:49–23:52）
+
+从 `sandbox\` 以如下参数启动（本地建服，自编译 DLL + 零售资产）：
+
+```
+sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -condebug +map c1m1_hotel +sv_lan 1
+```
+
+- 进程 PID 48756 在 35 秒检查时 `Responding=True`、CPU 36 s、工作集 820 MB；约 2 分钟后仍存活、响应正常；窗口标题 “Left 4 Dead 2”，画面为 **c1m1_hotel 第一人称实机**（截图：`build\map_c1m1_hotel_running.png`，本地证据文件，`build/*.png` 被 `.gitignore` 忽略，不入库）。
+- `sandbox\left4dead2\console.log` 末尾：`Left 4 Dead 2 / Map: c1m1_hotel / Players: 1 (0 bots) / 4 humans / Build: 10265`、`Receiving uncompressed update from server`、`VAC secure mode disabled`、`墨染月𝑴𝑹𝒀 unpaused the game`。
+- `sandbox\veh_crash.log` 不再有任何 `0xC0000005` 访问违例：只剩 `graphics-hook32.dll` 产生的 8 次良性 `0x40010006`（DBG_PRINTEXCEPTION_C）。
+- 复测用命令（PowerShell）：`Get-Process left4dead2 | Select Id,Responding,MainWindowTitle,StartTime`；`Get-Content sandbox\left4dead2\console.log -Tail 25`；`Select-String sandbox\veh_crash.log -Pattern '0xC0000005'`。
+
+### 19.4 本次提交涉及文件
+
+- `public\soundemittersystem\isoundemittersystembase.h`、`public\soundparametersinternal.cpp`：SoundFile 不再单元素内联。
+- `materialsystem\imaterialinternal.h`、`materialsystem\cmaterial.cpp`、`materialsystem\cmaterialsubrect.cpp`：`tokencache_t` 存完整 32 位符号。
+- `engine\sv_main.cpp`：`SpawnServer` 在 `CreateEvent` 前快照端口/地图/人数/专用服标志。
+- `bitmap\imagebyteswap.cpp`：X360 端序代码改为显式 `HAVE_X360_XDK` 开关。
+- `build\build_module.ps1`：影子库列表扩到 21 个库名。
+
+### 19.5 仍未完成
+
+- 以上验证是**本地 `+map c1m1_hotel`**。自编译客户端重新连接 2026 零售 insecure 服务器（`172.17.0.1:23462` / `c2m1_highway`）并长时间停留在内的目标尚未在本次改动后复测；此前 §17 在部分修复下曾成功进服，但 32 位符号 ABI 收尾和这次重链改变了所有模块，需要重新跑 `build\retail_test.ps1`（或手动 `-steam`）确认。

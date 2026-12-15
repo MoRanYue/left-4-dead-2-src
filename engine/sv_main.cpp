@@ -2922,16 +2922,25 @@ bool CGameServer::SpawnServer( char *mapname, char *startspot )
 	}
 
 	// set game event
+	// xbet: query the CGameServer state before handing control to the shared game-event
+	// system. The event dispatch path can call back into engine/matchmaking code; with
+	// the old 16-bit-symbol matchmaking.dll loaded this code saw EDI (this) clobbered
+	// to NULL right after StartServer. Keep the snapshot so the event payload does not
+	// depend on live engine calls in the middle of the event.
+	int nSpawnPort = GetUDPPort();
+	const char *pSpawnMapName = GetMapName();
+	int nSpawnMaxClients = GetMaxClients();
+	int nSpawnDedicated = IsDedicated() ? 1 : 0;
 	IGameEvent *event = g_GameEventManager.CreateEvent( "server_spawn" );
 	if ( event )
 	{
 		MEM_ALLOC_CREDIT();
 		event->SetString( "hostname", host_name.GetString() );
 		event->SetString( "address", net_local_adr.ToString( false ) );
-		event->SetInt(    "port", GetUDPPort() );
+		event->SetInt(    "port", nSpawnPort );
 		event->SetString( "game", com_gamedir );
-		event->SetString( "mapname", GetMapName() );
-		event->SetInt(    "maxplayers", GetMaxClients() );
+		event->SetString( "mapname", pSpawnMapName );
+		event->SetInt(    "maxplayers", nSpawnMaxClients );
 		event->SetInt(	  "password", 0 );				// TODO
 #if defined( _WIN32 )
 		event->SetString( "os", "WIN32" );
@@ -2942,7 +2951,7 @@ bool CGameServer::SpawnServer( char *mapname, char *startspot )
 #else
 #error
 #endif
-		event->SetInt( "dedicated", IsDedicated() ? 1 : 0 );
+		event->SetInt( "dedicated", nSpawnDedicated );
 		event->SetBool( "vanilla" , bVanilla );
 		event->SetString( "mission", pMission );
 		event->SetString( "gamemode", pGameMode );
@@ -3182,4 +3191,3 @@ void SV_Frame( bool finalTick )
 		Steam3Server().RunFrame();
 	}
 }
-

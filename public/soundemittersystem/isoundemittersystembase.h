@@ -114,7 +114,7 @@ struct SoundFile
 		symbol = UTL_INVAL_SYMBOL;
 		gender = GENDER_NONE;
 		available = true;
-		COMPILE_TIME_ASSERT( sizeof(SoundFile) == 4 );
+		COMPILE_TIME_ASSERT( sizeof(SoundFile) <= 8 );
 	}
 
 	CUtlSymbol	symbol;
@@ -185,13 +185,13 @@ struct CSoundParametersInternal
 
 	void		AddSoundName( const SoundFile &soundFile )	{ AddToTail( &m_pSoundNames, &m_nSoundNames, soundFile ); }
 	int			NumSoundNames() const						{ return m_nSoundNames; }
-	SoundFile * GetSoundNames()								{ return ( m_nSoundNames == 1 ) ? (SoundFile *)&m_pSoundNames : m_pSoundNames; }
-	const SoundFile *GetSoundNames() const					{ return ( m_nSoundNames == 1 ) ? (SoundFile *)&m_pSoundNames : m_pSoundNames; }
+	SoundFile * GetSoundNames()								{ return m_pSoundNames; }
+	const SoundFile *GetSoundNames() const					{ return m_pSoundNames; }
 
 	void		AddConvertedName( const SoundFile &soundFile ) { AddToTail( &m_pConvertedNames, &m_nConvertedNames, soundFile ); }
 	int			NumConvertedNames() const					{ return m_nConvertedNames; }
-	SoundFile * GetConvertedNames()							{ return ( m_nConvertedNames == 1 ) ? (SoundFile *)&m_pConvertedNames : m_pConvertedNames; }
-	const SoundFile *GetConvertedNames() const				{ return ( m_nConvertedNames == 1 ) ? (SoundFile *)&m_pConvertedNames : m_pConvertedNames; }
+	SoundFile * GetConvertedNames()							{ return m_pConvertedNames; }
+	const SoundFile *GetConvertedNames() const				{ return m_pConvertedNames; }
 
 	// TERROR:
 	KeyValues *GetGameData( void ) const					{ return m_pGameData; }

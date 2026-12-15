@@ -174,7 +174,10 @@ function Repair-Project([string]$projFile) {
     # (vguimatsurface.vpc: "vgui_surfacelib.lib nvtc.lib").  A bare name is resolved through LIBPATH
     # to the 2013 prebuilt lib in lib\public and would be linked *before* the rebuilt _libs_patched copy.
     # Remove those bare names here; the rebuilt library is already linked through the Library items.
-    $shadowNames = @('tier0','vstdlib','tier1','vgui_controls','vgui_surfacelib','dmxloader','particles','responselib','particles_server')
+    # 2026-12-15: widened to every library that now has a rebuilt overlay in build\rebuilt_libs
+    # (32-bit UtlSymId_t ABI).  A bare name would otherwise resolve through LIBPATH to the
+    # stale 2013 prebuilt copy in lib\public and be linked before the overlay.
+    $shadowNames = @('tier0','vstdlib','tier1','tier2','tier3','vgui_controls','vgui_surfacelib','dmxloader','particles','responselib','particles_server','matchmakingbase','appframework','bitmap','choreoobjects','matsys_controls','raytrace','shaderlib','videocfg','vpklib','vtf')
     $xml = [regex]::Replace($xml, '(?is)(<AdditionalDependencies[^>]*>)([^<]*)(</AdditionalDependencies>)', {
         param($m)
         $v = $m.Groups[2].Value

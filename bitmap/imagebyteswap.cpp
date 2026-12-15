@@ -15,7 +15,7 @@
 // Should be last include
 #include "tier0/memdbgon.h"
 
-#if defined( _WIN32 ) && !defined( _X360 ) && !defined( NO_X360_XDK ) && !defined( DX_TO_GL_ABSTRACTION )
+#if defined( _WIN32 ) && !defined( _X360 ) && defined( HAVE_X360_XDK ) && !defined( DX_TO_GL_ABSTRACTION )
 // the x86 version of the 360 (used by win32 tools)
 // It would have been nice to use the 360 D3DFORMAT bit encodings, but the codes
 // are different for WIN32, and this routine is used by a WIN32 library to
@@ -85,7 +85,7 @@ namespace ImageLoader
 
 		Assert( IsFormatValidForConversion( imageFormat ) );
 
-#ifndef DX_TO_GL_ABSTRACTION
+#if !defined(DX_TO_GL_ABSTRACTION) && defined(HAVE_X360_XDK)
 		if ( IsPC() )
 		{
 			// running as a win32 tool, data is in expected order
@@ -134,7 +134,7 @@ namespace ImageLoader
 	{
 		Assert( IsFormatValidForConversion( imageFormat ) );
 
-#ifndef DX_TO_GL_ABSTRACTION
+#if !defined(DX_TO_GL_ABSTRACTION) && defined(HAVE_X360_XDK)
 		// It would have been nice to use the 360 D3DFORMAT bit encodings, but the codes
 		// are different for win32, and this routine is used by a win32 library to
 		// manipulate 360 data, so there can be no reliance on D3DFORMAT bits
@@ -198,7 +198,7 @@ namespace ImageLoader
 	{
 		Assert( IsFormatValidForConversion( imageFormat ) );
 
-#ifndef DX_TO_GL_ABSTRACTION
+#if !defined(DX_TO_GL_ABSTRACTION) && defined(HAVE_X360_XDK)
 		XGENDIANTYPE xEndian;
 		switch ( imageFormat )
 		{

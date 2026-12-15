@@ -788,18 +788,17 @@ IMaterialVar *CMaterialSubRect::FindVarFast( char const *pVarName, unsigned int 
 	PrecacheVars();
 
 	int nVarCount = m_aMaterialVars.Count();
-	if ( pToken->cached && pToken->subrect )
-	{
-		if ( pToken->varIndex < nVarCount && m_aMaterialVars[pToken->varIndex]->GetNameAsSymbol() == pToken->symbol )
-			return m_aMaterialVars[pToken->varIndex];
-	}
 
 	// Look for the var in the material page - it has precedence.
 	IMaterialVar *pVar = m_pMaterialPage->FindVarFast( pVarName, pCacheData );
 	if ( pVar )
 		return pVar;
 
-	Assert( pToken->cached );
+	// xbet: cache word holds the full 32-bit material var symbol (see tokencache_t).
+	if ( pToken->symbol == 0 )
+	{
+		pToken->symbol = IMaterialVar::FindSymbol( pVarName );
+	}
 
 	if ( pToken->symbol != UTL_INVAL_SYMBOL )
 	{
@@ -807,8 +806,6 @@ IMaterialVar *CMaterialSubRect::FindVarFast( char const *pVarName, unsigned int 
 		{
 			if ( m_aMaterialVars[iVar]->GetNameAsSymbol() == pToken->symbol )
 			{
-				pToken->varIndex = iVar;
-				pToken->subrect = true;
 				return m_aMaterialVars[iVar];
 			}
 		}
@@ -816,7 +813,6 @@ IMaterialVar *CMaterialSubRect::FindVarFast( char const *pVarName, unsigned int 
 
 	return NULL;
 }
-
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
