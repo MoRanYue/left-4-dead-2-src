@@ -198,7 +198,7 @@ static inline void DecodeVector(SendProp const *pProp, bf_read *pIn, float *v)
 	}
 	else
 	{
-		int signbit = pIn->ReadOneBit();
+		int signbit = 0; // L4D2 2026: normal vectors carry no z sign bit
 
 		float v0v0v1v1 = v[0] * v[0] +
 			v[1] * v[1];
@@ -526,9 +526,8 @@ void Vector_Encode( const unsigned char *pStruct, DVariant *pVar, const SendProp
 	}
 	else
 	{
-		// Write a sign bit for z instead!
-		int	signbit = (pVar->m_Vector[2] <= -NORMAL_RESOLUTION);
-		pOut->WriteOneBit( signbit );
+		// L4D2 2026: no z sign bit for normal vectors
+		( void )0;
 	}
 }
 
@@ -550,7 +549,7 @@ int	Vector_CompareDeltas( const SendProp *pProp, bf_read *p1, bf_read *p2 )
 	
 	if ( pProp->GetFlags() & SPROP_NORMAL )
 	{
-		c3 = p1->ReadOneBit() != p2->ReadOneBit();
+		c3 = 0; // L4D2 2026: no z sign bit
 	}
 	else
 	{
@@ -595,10 +594,9 @@ void Vector_SkipProp( const SendProp *pProp, bf_read *pIn )
 	Float_SkipProp(pProp, pIn);
 	Float_SkipProp(pProp, pIn);
 
-	// Don't read in the third component for normals
+	// Don't read in the third component for normals (L4D2 2026: no z sign bit)
 	if ( pProp->GetFlags() & SPROP_NORMAL )
 	{
-		pIn->SeekRelative( 1 );
 	}
 	else
 	{

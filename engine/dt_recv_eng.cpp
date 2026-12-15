@@ -492,6 +492,17 @@ inline bool RecvTable_Decode_Guts(
 	CDeltaBitsReader deltaBitsReader( pIn );
 	while ( -1 != (iProp = deltaBitsReader.ReadNextPropIndex()) )
 	{
+		// L4D2 2026 compatibility: a delta stream from a newer server can produce an index
+		// beyond the local decoder's prop table. Stop decoding this table instead of
+		// indexing out of bounds in SeekToProp/GetProp.
+		if ( iProp < 0 || iProp >= pDecoder->GetNumProps() )
+		{
+			static int s_nWarned = 0;
+			if ( s_nWarned++ < 4 )
+				Msg( "[dt] out-of-range prop index %d (nProps=%d) in table %s, bit %d; baseline kept\n",
+					iProp, pDecoder->GetNumProps(), pTable->GetName(), pIn->GetNumBitsRead() );
+			break;
+		}
 		theStack.SeekToProp( iProp );
 		
 		const RecvProp *pProp = pDecoder->GetProp( iProp );
@@ -612,6 +623,23 @@ static void CopyPropState(
 
 
 
+// L4D2 2026 compatibility: delta streams from a newer server can carry a property index
+// outside the local decoder's prop table. Treat it as end-of-delta for this table instead
+// of passing it to GetSendProp/CopyPropState (which would index out of bounds).
+static int NextPropChecked( CRecvDecoder *pDecoder, CDeltaBitsReader *pReader, const char *pTableName )
+{
+	int iProp = NextProp( pReader );
+	if ( iProp != PROP_SENTINEL && ( iProp < 0 || iProp >= pDecoder->GetNumProps() ) )
+	{
+		static int s_nWarned = 0;
+		if ( s_nWarned++ < 4 )
+			Msg( "[dt] out-of-range prop index %d (nProps=%d) in table %s; delta merge stopped for this table\n",
+				iProp, pDecoder->GetNumProps(), pTableName );
+		return PROP_SENTINEL;
+	}
+	return iProp;
+}
+
 int RecvTable_MergeDeltas(
 	RecvTable *pTable,
 
@@ -643,11 +671,11 @@ int RecvTable_MergeDeltas(
 
 	int iOldProp = PROP_SENTINEL;
 	if ( pOldState )
-		iOldProp = NextProp( &oldStateReader );
+		iOldProp = NextPropChecked( pDecoder, &oldStateReader, pTable->GetName() );
 
 	int iStartBit = 0, nIndexBits = 0, iLastBit = pNewState->GetNumBitsRead();
 
-	int iNewProp = NextProp( &newStateReader );
+	int iNewProp = NextPropChecked( pDecoder, &newStateReader, pTable->GetName() );
 	
 	while ( 1 )
 	{
@@ -655,7 +683,7 @@ int RecvTable_MergeDeltas(
 		while ( iOldProp < iNewProp )
 		{
 			CopyPropState( pDecoder, iOldProp, pOldState, &deltaBitsWriter );
-			iOldProp = NextProp( &oldStateReader );
+			iOldProp = NextPropChecked( pDecoder, &oldStateReader, pTable->GetName() );
 		}
 
 		// Check if we're at the end here so the while() statement above can seek the old buffer
@@ -667,7 +695,7 @@ int RecvTable_MergeDeltas(
 		if ( iOldProp == iNewProp )
 		{
 			SkipPropData( pOldState, pDecoder->GetSendProp( iOldProp ) );
-			iOldProp = NextProp( &oldStateReader );
+			iOldProp = NextPropChecked( pDecoder, &oldStateReader, pTable->GetName() );
 		}
 
 		// Instrumentation (store the # bits for the prop index).
@@ -694,7 +722,7 @@ int RecvTable_MergeDeltas(
 			DTI_HookDeltaBits( pDecoder, iNewProp, iLastBit - iStartBit, nIndexBits );
 		}
 
-		iNewProp = NextProp( &newStateReader );
+		iNewProp = NextPropChecked( pDecoder, &newStateReader, pTable->GetName() );
 	}
 
 	Assert( nChanged <= MAX_DATATABLE_PROPS );

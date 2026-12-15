@@ -112,7 +112,7 @@ inline float FractionUnDucked( int msecs )
 #define MAX_WEAPON_SLOTS		6	// hud item selection slots
 #define MAX_WEAPON_POSITIONS	20	// max number of items within a slot
 #define MAX_ITEM_TYPES			6	// hud item selection slots
-#define MAX_WEAPONS				64	//48	// Max number of weapons available - bugbug - remove this as a limitation
+#define MAX_WEAPONS				56	//48	// Max number of weapons available - bugbug - remove this as a limitation
 
 #define MAX_ITEMS				5	// hard coded item types
 

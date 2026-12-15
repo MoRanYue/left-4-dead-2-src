@@ -1528,7 +1528,7 @@ bool VScriptServerInit()
 				g_pScriptVM->RegisterInstance( &g_ScriptEntityIterator, "Entities" );
 				g_pScriptVM->RegisterInstance( &g_ScriptConvars, "Convars" ) ;
 				g_pScriptVM->RegisterClass( GetScriptDescForClass( CRuleScriptBridge ) ) ;
-				g_pScriptVM->Run( g_Script_vscript_server );
+				// L4D2 2026 compat: 2013 leftover g_Script_vscript_server (generated nut blob) not present in this tree
 				g_VScriptGameEventListener.Init();
 				VScriptServerRunScript( "mapspawn", false );
 

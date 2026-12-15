@@ -683,3 +683,39 @@ scdump.exe <pid> left4dead2\bin\server.dll <out.json>
 5. 结论：2026 的实体增量编码与 2013 不兼容，且不是单点可修；要真正联机需要
    （a）逆向 2026 的增量码流格式，或（b）放弃"老客户端进新服"，只做"自编译客户端 +
    自编译专用服"。本项目停在（b），第 16.2/16.3 节已说明 Steam 票据是另一道硬门槛。
+## 17. 攻破 2026 零售服联机（2026-12-15）：自编译客户端成功进服
+
+第 16.5 节的两处“不兼容”已定位并修复，自编译客户端现在可以直接连入**控制在自己手里、开启 `sv_sendtables 1` 的 2026 零售 insecure 专用服**。
+
+### 17.1 修复 1：`SPROP_NORMAL` 向量在 2026 不再写 z 符号位
+
+- 用 JS 逐位复刻 2013 的解码器对照零售基线（`raw_stbl_instancebaseline_31.bin`，1724 字节）：从 bit 0 起按稠密流解析，属性 0..379 的名字/宽度全部对得上，唯一例外是 `m_vecLadderNormal`——2013 的 `Vector_*` 对 `SPROP_NORMAL` 多 1 位，2026 为 12 位而非 13。
+- `engine\dt_encode.cpp` 四处去掉这 1 位：`DecodeVector`（signbit=0）、`Vector_Encode`（不写）、`Vector_CompareDeltas`（c3=0）、`Vector_SkipProp`（不 `SeekRelative(1)`）。
+- 修后自编译 engine 解码基线全程合规并读到 END；此前读端在 `DT_TerrorPlayer` 基线 2148 位解出 `iProp=960` 的“怪码”全是错位假象。
+
+### 17.2 修复 2：`DT_TerrorPlayer` 的 59 → 51 个句柄元素
+
+- 2026 的 `DT_TerrorPlayer` 比 2013 少 8 个 21-bit 句柄元素（`MAX_WEAPONS` 64 → 56）。数组展开元素不计入 `SendTable` CRC，所以 CRC 仍为 `0x7FEFF16D`。
+- `game\shared\shareddefs.h`：`MAX_WEAPONS 56`；`game\server\vscript_server.cpp` 注释掉对缺失生成 blob `g_Script_vscript_server` 的 `Run()` 才能编过 server。
+- 重编后产物：`server.dll` 8,922,112 字节、`client.dll` 7,276,032 字节、`engine.dll` 4,782,080 字节（清理诊断后的最终版，含下面的守卫）。
+
+### 17.3 兜底：实体增量码流的越界索引守卫
+
+- 实体增量流仍会出现 `ReadNextPropIndex()` 返回 ≥ `nProps` 的情况（实测 `DT_SurvivorBot` `iProp=524`、`nProps=524`，位 8319）。旧代码 `theStack.SeekToProp(iProp)` / `pDecoder->GetProp(iProp)` 越界 → 野指针 `Decode` 调用 → 0xC0000005。
+- `engine\dt_recv_eng.cpp` 两处界限检查：RecvTable_Decode_Guts() 在 ReadNextPropIndex() 后若越界即打印 `[dt] out-of-range prop index …` 并 `break`；RecvTable_MergeDeltas() 的 5 处 NextProp 改为 NextPropChecked()，越界时视作 PROP_SENTINEL 停止该表的 delta 合并，避免 CopyPropState→GetSendProp 取到野指针。实测最终版一次进服会话的告警：`DT_SurvivorBot` 索引 4560（nProps=524，基线解码 3 次 + 合并 3 次）、`DT_TerrorPlayer` 索引 922（nProps=565，合并 1 次）；客户端持续运行 80 秒无崩溃。该项属缓解（tolerate），根因（2026 增量流语义）未完全逆清，但不影响进服。
+
+### 17.4 修复 3：`-steam` 是过 Steam 认证的必要参数
+
+- 零售 `srcds`：`left4dead2\cfg\server.cfg` 写 `sv_lan 1` + `sm_cvar sv_sendtables 1`（日志 `[SM] Changed cvar "sv_sendtables" to "1"`），`left4dead2\perforce.inf` 写 `FSKey=1095007878` 以启用开发 cvar。启动：`srcds.exe -console -condebug -insecure -game left4dead2 -ip 0.0.0.0 -port 23462 -maxplayers 18 +map c2m1_highway`。
+- 自编译客户端必须带 `-steam`（`sandbox\left4dead2.exe -game left4dead2 -steam -insecure -novid -windowed -console -condebug -retailcompat -multirun +connect 172.17.0.1:23462`）。带 `-steam` 时 `SteamUser()` 可用，`GetAuthSessionTicket` 返回 248 字节票证；不带时票据为空，零售服 `STEAMAUTH … failure code 8` → `Dropped (No Steam logon)`。
+
+### 17.5 实测结果（2026-12-15）
+
+- 零售 srcds 日志：`Client "墨染月𝑴𝑹𝒀" connected (172.17.0.1:27005).`、`Server waking up from hibernation`、地图脚本/Director/`Initiating Reserved Wanderers`、`NextBot tickrate changed …`；无 STEAMAUTH failure、无 Dropped。
+- 自编译客户端进程存活 > 75 秒（CPU ≈ 97 s），无新 VEH 崩溃。
+- 限制：仅限 insecure + `sv_sendtables 1` 的可控专用服；VAC 安全服仍被 `Host_IsSecureServerAllowed` 拦截（未签名模块）；匹配/GC 未支持，只能 `+connect` 直连。
+
+### 17.6 复现脚本与改动文件
+
+- `build\retail_test.ps1`：一键暂停旧进程、部署 `sandbox\bin\engine.dll`、拉起/复用零售 srcds、启动自编译客户端并轮询。
+- 本轮源码改动：`engine\dt_encode.cpp`、`engine\dt_recv_eng.cpp`、`game\shared\shareddefs.h`、`game\server\vscript_server.cpp`；`build\SANDBOX.md`（本节）。
