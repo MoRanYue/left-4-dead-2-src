@@ -713,9 +713,18 @@ scdump.exe <pid> left4dead2\bin\server.dll <out.json>
 
 - 零售 srcds 日志：`Client "墨染月𝑴𝑹𝒀" connected (172.17.0.1:27005).`、`Server waking up from hibernation`、地图脚本/Director/`Initiating Reserved Wanderers`、`NextBot tickrate changed …`；无 STEAMAUTH failure、无 Dropped。
 - 自编译客户端进程存活 > 75 秒（CPU ≈ 97 s），无新 VEH 崩溃。
-- 限制：仅限 insecure + `sv_sendtables 1` 的可控专用服；VAC 安全服仍被 `Host_IsSecureServerAllowed` 拦截（未签名模块）；匹配/GC 未支持，只能 `+connect` 直连。
+- 限制：仅限 insecure 的 2026 零售服（默认 `sv_sendtables 0` 与 `sv_sendtables 1` 均可，见 17.7）；VAC 安全服仍被 `Host_IsSecureServerAllowed` 拦截（未签名模块）；匹配/GC 未支持，只能 `+connect` 直连。
 
 ### 17.6 复现脚本与改动文件
 
 - `build\retail_test.ps1`：一键暂停旧进程、部署 `sandbox\bin\engine.dll`、拉起/复用零售 srcds、启动自编译客户端并轮询。
 - 本轮源码改动：`engine\dt_encode.cpp`、`engine\dt_recv_eng.cpp`、`game\shared\shareddefs.h`、`game\server\vscript_server.cpp`；`build\SANDBOX.md`（本节）。
+
+
+### 17.7 复测：`sv_sendtables 0` 的默认零售服同样可进（2026-12-15 20:13）
+
+- 把专用服 `left4dead2\cfg\server.cfg` 临时改为仅 `sv_lan 1`（去掉 `sm_cvar sv_sendtables 1`），以原参数重启零售 `srcds.exe -console -condebug -insecure -game left4dead2 -ip 0.0.0.0 -port 23462 -maxplayers 18 +map c2m1_highway`。`console.log` 里最后一条 `[SM] Changed cvar "sv_sendtables" to "1"` 仍是 18:11:22 的旧运行，本次运行没有任何修改 `sv_sendtables` 的日志（保持默认 0）。测完已恢复 `server.cfg`。
+- 自编译客户端（同 `-steam -insecure -retailcompat … +connect 172.17.0.1:23462`）实测：`Client "墨染月𝑴𝑹𝒀" connected` → `Server waking up from hibernation` → `NextBot tickrate changed from 0 (0.000ms) to 3 (0.100ms)`；客户端进程存活 80 秒（CPU ≈ 100 s），无崩溃、无 `STEAMAUTH failure`、无 `Dropped`。
+- 原因：`sv_sendtables 0` 时服务端只比对客户端上报的 CRC（`m_nSendtableCRC != SendTable_GetCRC()`）；现在客户端上报值已是 `0x7FEFF16D`，与 2026 零售服一致，于是走正常路径下发 `SVC_ClassInfo`（客户端本地建表）而不踢人。此前强制 `sv_sendtables 1` 只是还没对齐 CRC 时的旁路拐杖，现已不需要。
+- 本次仍出现的容错告警（与 `sv_sendtables 1` 同类）：`DT_TerrorPlayer` 索引 922（nProps=565）1 次；`DT_SurvivorBot` 索引 524（nProps=524）merge 3 次 + baseline 3 次。
+- 限制修正：**insecure** 的 2026 零售服，默认 `sv_sendtables 0` 即可直连（前提是服务端 SendTable 未被自定义修改，否则 CRC 不一致会被 "Server uses different class tables" 踢出）；VAC 安全服仍不可进；匹配/GC 不支持。
