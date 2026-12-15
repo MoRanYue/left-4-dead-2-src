@@ -21,6 +21,12 @@ build/sandbox_manifest.json
 build/_libs_patched*/
 *_libs_patched/
 tier0/ValveETWProviderEvents*
+# Rebuilt static libraries (32-bit CUtlSymbol ABI overlay) and local build status output.
+build/rebuilt_libs/
+build/symfix_status*.txt
+build/symbol_overflow_test.exe
+build/*.obj
+build/_sec18.md
 build/compat/*.exe
 build/compat/*.obj
 build/compat/*.lib

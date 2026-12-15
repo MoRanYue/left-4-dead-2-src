@@ -147,6 +147,14 @@ function Repair-Project([string]$projFile) {
         if (-not (Test-Path $full)) { Write-Warning "Missing prebuilt library: $full"; continue }
         $name = [IO.Path]::GetFileName($full)
         $dst  = Join-Path $shadow $name
+        # Libraries rebuilt from this tree (e.g. tier1.lib after the 32-bit CUtlSymbol
+        # ABI change) take precedence over the 2013 prebuilt library of the same name.
+        $overlay = Join-Path $root ('build\rebuilt_libs\' + $name)
+        if (Test-Path $overlay) {
+            Copy-Item -LiteralPath $overlay -Destination $dst -Force
+            $rewrites[$rel] = '_libs_patched\' + $name
+            continue
+        }
         $bytes = [IO.File]::ReadAllBytes($full)
         $pat = [Text.Encoding]::ASCII.GetBytes('/FAILIFMISMATCH:"_MSC_VER=1600"')
         $n = 0

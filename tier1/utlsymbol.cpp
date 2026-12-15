@@ -306,7 +306,7 @@ CUtlSymbol CUtlSymbolTable::AddString( const char* pString )
 	Assert( pPool->m_SpaceUsed < 0xFFFF );	// This should never happen, because if we had a string > 64k, it
 											// would have been given its entire own pool.
 	
-	unsigned short iStringOffset = pPool->m_SpaceUsed;
+	unsigned int iStringOffset = pPool->m_SpaceUsed;
 	const char *startingAddr = &pPool->m_Data[pPool->m_SpaceUsed];
 
 	// store the hash at the head of the string

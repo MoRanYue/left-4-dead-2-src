@@ -30,7 +30,11 @@ class CUtlSymbolTableMT;
 //-----------------------------------------------------------------------------
 // This is a symbol, which is a easier way of dealing with strings.
 //-----------------------------------------------------------------------------
-typedef unsigned short UtlSymId_t;
+// [L4D2 2026 compat] 32-bit symbol ids: the 16-bit ids overflowed
+// (CUtlRBTree overflow!) once the global string table held >65534 strings.
+// NOTE: this changes sizeof(CUtlSymbol) 2 -> 4; all modules sharing this
+// header (engine/game DLLs/vgui/materialsystem/...) must be rebuilt together.
+typedef unsigned int UtlSymId_t;
 
 #define UTL_INVAL_SYMBOL  ((UtlSymId_t)~0)
 
@@ -129,7 +133,7 @@ protected:
 		{
 		}
 
-		inline CStringPoolIndex( unsigned short iPool, unsigned short iOffset )
+		inline CStringPoolIndex( unsigned int iPool, unsigned int iOffset )
 			: 	m_iPool(iPool), m_iOffset(iOffset)
 		{}
 
@@ -138,8 +142,8 @@ protected:
 			return m_iPool == other.m_iPool && m_iOffset == other.m_iOffset;
 		}
 
-		unsigned short m_iPool;		// Index into m_StringPools.
-		unsigned short m_iOffset;	// Index into the string pool.
+		unsigned int m_iPool;		// Index into m_StringPools.
+		unsigned int m_iOffset;		// Index into the string pool.
 	};
 
 	class CLess
@@ -151,10 +155,10 @@ protected:
 	};
 
 	// Stores the symbol lookup
-	class CTree : public CUtlRBTree<CStringPoolIndex, unsigned short, CLess>
+	class CTree : public CUtlRBTree<CStringPoolIndex, unsigned int, CLess>
 	{
 	public:
-		CTree(  int growSize, int initSize ) : CUtlRBTree<CStringPoolIndex, unsigned short, CLess>( growSize, initSize ) {}
+		CTree(  int growSize, int initSize ) : CUtlRBTree<CStringPoolIndex, unsigned int, CLess>( growSize, initSize ) {}
 		friend class CUtlSymbolTable::CLess; // Needed to allow CLess to calculate pointer to symbol table
 	};
 

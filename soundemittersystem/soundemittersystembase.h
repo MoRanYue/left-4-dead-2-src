@@ -21,7 +21,9 @@
 
 soundlevel_t TextToSoundLevel( const char *key );
 
-#define SIZEOF_CSOUNDENTRY 38
+// sizeof(CSoundEntry) with 32-bit UtlSymId_t (CSoundEntryName/CUtlSymbol grew 2 -> 4 bytes).
+// Was 38 with the legacy 16-bit symbol ids. Kept in sync with the runtime check in soundemittersystembase.cpp.
+#define SIZEOF_CSOUNDENTRY 40
 #define MAX_MEASURED_SOUNDENTRIES 6124
 
 extern CFixedBudgetMemoryPool<SIZEOF_CSOUNDENTRY, MAX_MEASURED_SOUNDENTRIES> g_SoundEntryPool;

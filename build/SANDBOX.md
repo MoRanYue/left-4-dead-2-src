@@ -728,3 +728,53 @@ scdump.exe <pid> left4dead2\bin\server.dll <out.json>
 - 原因：`sv_sendtables 0` 时服务端只比对客户端上报的 CRC（`m_nSendtableCRC != SendTable_GetCRC()`）；现在客户端上报值已是 `0x7FEFF16D`，与 2026 零售服一致，于是走正常路径下发 `SVC_ClassInfo`（客户端本地建表）而不踢人。此前强制 `sv_sendtables 1` 只是还没对齐 CRC 时的旁路拐杖，现已不需要。
 - 本次仍出现的容错告警（与 `sv_sendtables 1` 同类）：`DT_TerrorPlayer` 索引 922（nProps=565）1 次；`DT_SurvivorBot` 索引 524（nProps=524）merge 3 次 + baseline 3 次。
 - 限制修正：**insecure** 的 2026 零售服，默认 `sv_sendtables 0` 即可直连（前提是服务端 SendTable 未被自定义修改，否则 CRC 不一致会被 "Server uses different class tables" 踢出）；VAC 安全服仍不可进；匹配/GC 不支持。
+## 18. 修复 CUtlSymbol 符号表溢出（32 位 UtlSymId_t，2026-12-15）
+
+### 18.1 现象与根因
+
+- 现象：自编译进程在初始化与联机流程中触发字符串符号表溢出，错误信息为 `CUtlRBTree overflow!`。
+- 根因：`public\tier1\utlrbtree.h` 的 `CUtlRBTree` 默认索引类型是 `unsigned short`；`public\tier1\utlsymbol.h` 的 `CUtlSymbolTable::CTree` 使用 `CUtlRBTree<CStringPoolIndex, unsigned short, CLess>`，`InvalidIndex()` 为 `0xFFFF`。每个新字符串经 `tier1\utlsymbol.cpp` 的 `CUtlSymbolTable::AddString` 插入 `m_Lookup`，全局符号数超过 65,534 即溢出报错。2026 零售资产与类表让界面/名称池的字符串数量越过了该上限。
+
+### 18.2 源码改动
+
+- `public\tier1\utlsymbol.h`：`UtlSymId_t` 由 `unsigned short` 改为 `unsigned int`（`sizeof(CUtlSymbol)` 2→4）；`CStringPoolIndex` 的 `pool`/`offset` 与 `CUtlSymbolTable::CTree` 索引类型同步改为 `unsigned int`。
+- `tier1\utlsymbol.cpp`：`iStringOffset` 改为 `unsigned int`。
+- `soundemittersystem\soundemittersystembase.h`：`SIZEOF_CSOUNDENTRY` 38→40（`CSoundEntry` 内嵌 `CUtlSymbol` 后尺寸变化，`soundemittersystembase.cpp` 启动断言依赖此常量）。
+- `tier1\bitbuf.cpp`、`tier1\newbitbuf.cpp`：共 6 处 `(int)abs(f)` 改为 `(int)fabs(f)`，避免 MSVC 14.51 下 `abs` 重载二义（C2668）。
+
+### 18.3 为什么还要重建 7 个静态库
+
+各二进制模块并不编译 `utlsymbol.cpp`，而是链接 2013 年预编译的 `lib\public\*.lib`。只改头文件/源码时，旧 `.lib` 里内联的 `CUtlSymbol` 访问仍按 16 位布局，与新版调用方混用即崩（实测先是 `dmxloader.lib` 的 `CDmxElement` 在旧 ABI 代码里崩，再是 `vgui_surfacelib.lib` 的字体枚举崩）。因此从源码重建了所有含 `CUtlSymbol` 内联代码的预编译库：
+
+| 预编译库 | 来源工程 | 重建后大小（字节） |
+|---|---|---|
+| `lib\public\tier1.lib` | `tier1\tier1.vpc` | 4,592,542 |
+| `lib\public\dmxloader.lib` | `dmxloader\dmxloader.vpc` | 1,882,106 |
+| `lib\public\particles.lib` | `particles\particles.vpc` | 8,495,078 |
+| `lib\public\particles_server.lib` | `particles\particles.vpc`（`+particles_server`） | 8,495,504 |
+| `lib\public\responselib.lib` | `tier1\responselib.vpc` | 1,123,270 |
+| `lib\public\vgui_surfacelib.lib` | `vgui2\vgui_surfacelib\vgui_surfacelib.vpc` | 1,330,166 |
+| `lib\public\vgui_controls.lib` | `vgui2\vgui_controls\vgui_controls.vpc` | 41,123,024 |
+
+- `build\build_module.ps1` 的 `Repair-Project` 增加 overlay：若 `build\rebuilt_libs\<name>` 存在，则复制到影子目录并把工程里的库引用改指向它，优先于旧的 `FAILIFMISMATCH` 抹除逻辑。这些重建库体积较大，放在 `build\rebuilt_libs\` 且被 `.gitignore` 忽略，由脚本重建。
+- `build\symfix_rebuild_libs.ps1`：一条命令重建上表中除 `vgui_controls.lib` 外的 6 个库并复制到 overlay。脚本在编译前删除旧的库输出以强制重链；构建会覆盖被跟踪的 `lib\public\*.lib`，结束后需 `git restore lib/public`。
+- `vgui_controls.lib` 需手动一步：生成的 `vgui2\vgui_controls\vgui_controls.vcxproj` 依赖缺失的 protobuf 2.3 头（`google\protobuf\stubs\common.h`、`protobuf-2.3.0\src\google\protobuf\message_lite.h`）。本仓库已丢弃 `ENABLE_CHROMEHTMLWINDOW`，故从生成的 vcxproj 删除 3 个 ClCompile 条目（`html.cpp`、`..\..\public\html\htmlprotobuf.cpp`、`generated_proto\htmlmessages.pb.cc`），并删除失败构建留下的 `vgui2\vgui_controls\generated_proto\` 目录，再直接调用 MSBuild（`/p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v145`）编译成功，把产出的 `vgui_controls.lib` 复制到 overlay。运行时没有内嵌 HTML 浏览器，不影响本构建。
+- 重建顺序：`symfix_rebuild_libs.ps1`（或手动重建 vgui_controls）→ `build\symfix_rebuild.ps1`（全量编译）→ `build\symfix_relink.ps1`（全量重链）。`vscript.dll` 是唯一未重建的模块：其自定义生成步骤 `init.nut` 返回 9009（缺少对应工具）；该模块不使用 `CUtlSymbol`，保留旧 DLL 可用。各轮状态见 `build\symfix_status.txt`、`symfix_status2.txt`（被忽略，不提交）。
+- 注意：`vscript\languages\squirrel3\vsquirrel3\init_nut.h` 曾被失败的 vscript 构建删改（940 行），属于构建垃圾改动，已 `git restore` 还原，不随本次提交。
+
+### 18.4 验证
+
+1. 单元测试 `build\symbol_overflow_test.cpp`：向 `CUtlSymbolTable` 连续 `AddString` 70,000 个唯一字符串并回查、统计去重，再测全局 `CUtlSymbol` 的构造、`String()`、`==`、`!=`。在 `vcvars32` 环境用 `cl /O2 /MT /EHsc /I public /Fe:symbol_overflow_test.exe symbol_overflow_test.cpp` 编译并链接重建后的 `tier1.lib`、`build\rebuilt_libs\tier1.lib` 等；运行前把 `sandbox\bin` 加入 PATH（需要 `tier0.dll`）。实测输出：`table_symbols=70000`、`sizeof_CUtlSymbol=4 sizeof_UtlSymId_t=4`、`global_valid=1 global_roundtrip=1 global_dedup=1 global_distinct=1`、`RUN_EXIT=0`。
+2. 部署冒烟：把各模块新产物（DLL 与 PDB；`vscript.dll` 沿用旧版）复制到 `build\selfbin\Release_left4dead2\`，执行 `pwsh -File build\run_sandbox.ps1 -Rebuild -NoLaunch` 重建沙箱，再以 `-game left4dead2 -insecure -novid -windowed -console -condebug` 从 `sandbox\` 启动。实测进程存活 30 秒、CPU 25.77 s、工作集 333.8 MB、窗口标题 “Left 4 Dead 2”、`console.log` 90 行正常内容、`veh_crash.log` 仅良性事件（`0x40010006` 调试打印、`0x406d1388` SetThreadName）。修复前同一冒烟在 5 秒内以退出码 100 崩溃（`CEngineVGui::Init` → `CScheme::LoadFonts` → `CUtlSymbol::String`）。
+3. 回归注意：ABI 改变后必须整套使用 overlay 重链产物；不要把新编译模块与旧预编译二进制模块混用。
+
+### 18.5 复现命令（PowerShell，仓库根目录）
+
+```powershell
+pwsh -NoProfile -File build\symfix_rebuild_libs.ps1   # 6 个静态库 + overlay；vgui_controls.lib 见 18.3 手动步骤
+pwsh -NoProfile -File build\symfix_rebuild.ps1        # 全量编译（内部经 -Command 传 -VpcArgs 数组）
+pwsh -NoProfile -File build\symfix_relink.ps1         # 全量重链；引擎/客户端/服务端产物在各模块 Release 目录
+git restore lib/public                                # 还原被构建覆盖的跟踪库文件
+```
+
+说明：`symfix_rebuild_libs.ps1` 会删除旧的库输出以保证 MSBuild 真正重新归档；两个 `symfix_*.ps1` 脚本沿用本机路径 `D:\GITHUB\left-4-dead-2`，与 `build\retail_test.ps1` 等本地脚本一致。
