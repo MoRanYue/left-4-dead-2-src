@@ -170,6 +170,18 @@ function Repair-Project([string]$projFile) {
         $xml = $xml.Replace('Include="' + $rel + '"', 'Include="' + $rewrites[$rel] + '"')
     }
 
+    # DropBareShadowLibs: a few .vpc files repeat a shadowed library name in AdditionalDependencies
+    # (vguimatsurface.vpc: "vgui_surfacelib.lib nvtc.lib").  A bare name is resolved through LIBPATH
+    # to the 2013 prebuilt lib in lib\public and would be linked *before* the rebuilt _libs_patched copy.
+    # Remove those bare names here; the rebuilt library is already linked through the Library items.
+    $shadowNames = @('tier0','vstdlib','tier1','vgui_controls','vgui_surfacelib','dmxloader','particles','responselib','particles_server')
+    $xml = [regex]::Replace($xml, '(?is)(<AdditionalDependencies[^>]*>)([^<]*)(</AdditionalDependencies>)', {
+        param($m)
+        $v = $m.Groups[2].Value
+        foreach ($n in $shadowNames) { $v = [regex]::Replace($v, '(?i)(^|;|\s)' + [regex]::Escape($n) + '\.lib(?=;|\s|$)', '$1') }
+        $v = $v -replace ';;+', ';'
+        $m.Groups[1].Value + $v + $m.Groups[3].Value
+    })
     Set-Content -Path $projFile -Value $xml -NoNewline
     return [pscustomobject]@{ File = $projFile; Type = $type; Libs = $libRels.Count; Shadow = $rewrites.Count }
 }

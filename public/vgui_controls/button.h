@@ -13,6 +13,7 @@
 #endif
 
 #include <vgui/vgui.h>
+#include <utlsymbol.h>
 #include <vgui/dar.h>
 #include <color.h>
 #include <vgui_controls/label.h>
@@ -224,7 +225,7 @@ private:
 
 	bool				_paint;
 
-	unsigned short	   m_sArmedSoundName, m_sDepressedSoundName, m_sReleasedSoundName;
+	CUtlSymbol	   m_sArmedSoundName, m_sDepressedSoundName, m_sReleasedSoundName;
 	bool m_bSelectionStateSaved;
 };
 
