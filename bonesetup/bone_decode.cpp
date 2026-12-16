@@ -650,6 +650,28 @@ static void CalcZeroframeData( const CStudioHdr *pStudioHdr, const studiohdr_t *
 inline byte *ExtractTwoFrames( byte flags, float s, byte *RESTRICT pFrameData, byte *&pConstantData, int framelength, Quaternion &q, Vector &pos, bool bIsDelta = false, const mstudiolinearbone_t *pLinearBones = NULL, int bone = 0 )
 {
 	BONE_PROFILE_FUNC();
+	// Quaternion48S (used by newer retail models): three 15-bit fields and
+	// one control bit each, packed into three little-endian shorts. The stored
+	// components are the three smallest quaternion elements; the largest one
+	// is reconstructed from unit length.
+	#define DECODE_QUAT48S( p, outq ) \
+	{ \
+		unsigned short w0 = ((const unsigned short *)(p))[0]; \
+		unsigned short w1 = ((const unsigned short *)(p))[1]; \
+		unsigned short w2 = ((const unsigned short *)(p))[2]; \
+		int qa = (int)(w0 & 0x7fff), qOffH = (w0 >> 15) & 1; \
+		int qb = (int)(w1 & 0x7fff), qOffL = (w1 >> 15) & 1; \
+		int qc = (int)(w2 & 0x7fff), qDneg = (w2 >> 15) & 1; \
+		int qia = qOffL + qOffH * 2, qib = (qia + 1) & 3, qic = (qia + 2) & 3, qid = (qia + 3) & 3; \
+		float qtmp[4]; \
+		qtmp[qia] = ((float)qa - 16384.0f) * (1.0f / 23168.0f); \
+		qtmp[qib] = ((float)qb - 16384.0f) * (1.0f / 23168.0f); \
+		qtmp[qic] = ((float)qc - 16384.0f) * (1.0f / 23168.0f); \
+		float qd2 = 1.0f - qtmp[qia]*qtmp[qia] - qtmp[qib]*qtmp[qib] - qtmp[qic]*qtmp[qic]; \
+		qtmp[qid] = (qd2 > 0.0f) ? sqrtf(qd2) : 0.0f; \
+		if ( qDneg ) qtmp[qid] = -qtmp[qid]; \
+		(outq).x = qtmp[0]; (outq).y = qtmp[1]; (outq).z = qtmp[2]; (outq).w = qtmp[3]; \
+	}
 #ifdef _X360
 	if (flags & STUDIO_FRAME_ANIMROT)
 	{
@@ -732,13 +754,27 @@ inline byte *ExtractTwoFrames( byte flags, float s, byte *RESTRICT pFrameData, b
 	Quaternion q1, q2;
 	Vector p1, p2;
 
-	if (flags & STUDIO_FRAME_ANIMROT)
+	if (flags & STUDIO_FRAME_ANIM_ROT2)
+	{
+		DECODE_QUAT48S( pFrameData, q1 );
+		DECODE_QUAT48S( pFrameData + framelength, q2 );
+		QuaternionBlend( q1, q2, s, q );
+		Assert( q.IsValid() );
+		pFrameData += 6;
+	}
+	else if (flags & STUDIO_FRAME_ANIMROT)
 	{
 		q1 = *((Quaternion48 *)(pFrameData));
 		q2 = *((Quaternion48 *)(pFrameData + framelength));
 		QuaternionBlend( q1, q2, s, q );
 		Assert( q.IsValid() );
 		pFrameData += sizeof( Quaternion48 );
+	}
+	else if (flags & STUDIO_FRAME_CONST_ROT2)
+	{
+		DECODE_QUAT48S( pConstantData, q );
+		Assert( q.IsValid() );
+		pConstantData += 6;
 	}
 	else if (flags & STUDIO_FRAME_RAWROT)
 	{
@@ -758,13 +794,27 @@ inline byte *ExtractTwoFrames( byte flags, float s, byte *RESTRICT pFrameData, b
 			q = pLinearBones->quat( bone );
 		}
 	}
-	if (flags & STUDIO_FRAME_ANIMPOS)
+	if (flags & STUDIO_FRAME_ANIM_POS2)
+	{
+		p1 = *((Vector *)(pFrameData));
+		p2 = *((Vector *)(pFrameData + framelength));
+		pos = p1 * (1.0 - s) + p2 * s;
+		Assert( pos.IsValid() );
+		pFrameData += sizeof( Vector );
+	}
+	else if (flags & STUDIO_FRAME_ANIMPOS)
 	{
 		p1 = *((Vector48 *)(pFrameData));
 		p2 = *((Vector48 *)(pFrameData + framelength));
 		pos = p1 * (1.0 - s) + p2 * s;
 		Assert( pos.IsValid() );
 		pFrameData += sizeof( Vector48 );
+	}
+	else if (flags & STUDIO_FRAME_CONST_POS2)
+	{
+		pos = *((Vector *)(pConstantData));
+		Assert( pos.IsValid() );
+		pConstantData += sizeof( Vector );
 	}
 	else if (flags & STUDIO_FRAME_RAWPOS)
 	{
@@ -868,11 +918,23 @@ inline byte *ExtractSingleFrame( byte flags, byte *pFrameData, byte *&pConstantD
 		}
 	}
 #else
-	if (flags & STUDIO_FRAME_ANIMROT)
+	if (flags & STUDIO_FRAME_ANIM_ROT2)
+	{
+		DECODE_QUAT48S( pFrameData, q );
+		Assert( q.IsValid() );
+		pFrameData += 6;
+	}
+	else if (flags & STUDIO_FRAME_ANIMROT)
 	{
 		q = *((Quaternion48 *)(pFrameData));
 		Assert( q.IsValid() );
 		pFrameData += sizeof( Quaternion48 );
+	}
+	else if (flags & STUDIO_FRAME_CONST_ROT2)
+	{
+		DECODE_QUAT48S( pConstantData, q );
+		Assert( q.IsValid() );
+		pConstantData += 6;
 	}
 	else if (flags & STUDIO_FRAME_RAWROT)
 	{
@@ -892,11 +954,23 @@ inline byte *ExtractSingleFrame( byte flags, byte *pFrameData, byte *&pConstantD
 			q = pLinearBones->quat( bone );
 		}
 	}
-	if (flags & STUDIO_FRAME_ANIMPOS)
+	if (flags & STUDIO_FRAME_ANIM_POS2)
+	{
+		pos = *((Vector *)(pFrameData));
+		Assert( pos.IsValid() );
+		pFrameData += sizeof( Vector );
+	}
+	else if (flags & STUDIO_FRAME_ANIMPOS)
 	{
 		pos = *((Vector48 *)(pFrameData));
 		Assert( pos.IsValid() );
 		pFrameData += sizeof( Vector48 );
+	}
+	else if (flags & STUDIO_FRAME_CONST_POS2)
+	{
+		pos = *((Vector *)(pConstantData));
+		Assert( pos.IsValid() );
+		pConstantData += sizeof( Vector );
 	}
 	else if (flags & STUDIO_FRAME_RAWPOS)
 	{
@@ -936,17 +1010,33 @@ inline byte *ExtractSingleFrame( byte flags, byte *pFrameData, byte *&pConstantD
 inline byte *SkipBoneFrame( byte flags, byte * RESTRICT pFrameData, byte *&pConstantData )
 {
 	BONE_PROFILE_FUNC();
-	if (flags & STUDIO_FRAME_ANIMROT)
+	if (flags & STUDIO_FRAME_ANIM_ROT2)
+	{
+		pFrameData += 6;
+	}
+	else if (flags & STUDIO_FRAME_ANIMROT)
 	{
 		pFrameData += sizeof( Quaternion48 );
+	}
+	else if (flags & STUDIO_FRAME_CONST_ROT2)
+	{
+		pConstantData += 6;
 	}
 	else if (flags & STUDIO_FRAME_RAWROT)
 	{
 		pConstantData += sizeof( Quaternion48 );
 	}
-	if (flags & STUDIO_FRAME_ANIMPOS)
+	if (flags & STUDIO_FRAME_ANIM_POS2)
+	{
+		pFrameData += sizeof( Vector );
+	}
+	else if (flags & STUDIO_FRAME_ANIMPOS)
 	{
 		pFrameData += sizeof( Vector48 );
+	}
+	else if (flags & STUDIO_FRAME_CONST_POS2)
+	{
+		pConstantData += sizeof( Vector );
 	}
 	else if (flags & STUDIO_FRAME_RAWPOS)
 	{
@@ -1501,4 +1591,3 @@ void CalcAnimation( const CStudioHdr *pStudioHdr, Vector *pos, Quaternion *q,
 		g_MatrixPool.Free( boneToWorld );
 	}
 }
-

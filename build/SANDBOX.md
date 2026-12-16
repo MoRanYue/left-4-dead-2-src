@@ -924,3 +924,33 @@ pAddonList->SetInt( vecAddonVPKs[i], 1 );   // 506–509 行
 - 修复只把"新发现的 addons 目录 / VPK"的默认值改为禁用；204 个工坊包仍在 `addonlist.txt` 中列出，需要哪几个请在游戏内 **Addons** 菜单手动启用后再开图。如果从旧版全量启用状态升级，先清回这 204 个 `"1"` 或直接用零售 `addonlist.txt` 重置。
 - 旧的全量启用副本留在 `build\_addonlist_sandbox_all209_backup.txt`、`build\_addonlist_sandbox_autopolluted.txt`；污染期日志在 `build\_console_sandbox_autopolluted.log`。
 - 本次没有改动 `STEAMAUTH` / `-insecure` 提示逻辑；Steam 本地自票失败属 §16–§19 的联机兼容问题，另行处理。
+
+## 22. 2026-12-17：修复 2026 零售角色模型不显示（新版 `mstudio_frame_anim_t` 解码）
+
+### 22.1 现象与定位
+
+- 修复完 §20 的碎块化/大网格问题后，玩家第一人称手枪、世界静态模型、HUD 和菜单中的人物剪影都正常，但地图里的 Coach / Ellis / Rochelle 队友模型、第三人称下的自己以及掉落的近战武器模型不显示。同一套自编译模块在添加「跳过工坊重载」临时补丁后可正常看到角色，说明差异是**资产缓存/重载改变了哪些 `.mdl` 被使用**，不是渲染后端损坏。
+- 在 `bonesetup/bone_decode.cpp` 临时跟踪虚拟动画发现：零售 `survivors/survivor_*.mdl` 的序列命中 `animdesc.flags & STUDIO_FRAMEANIM`，其 `mstudio_frame_anim_t` 骨骼 flag 大量为 `0x40`，根骨骼为 `0x41`；2013 源码的 `STUDIO_FRAME_ANIMROT` 只识别到 `0x08`，把 `0x40` 当作「无动画」而保留线性基姿态，`0x41` 又把常量区开头的 6 字节 `Quaternion48S` 误当成 `Vector48` 位置，解出 `pos.z = 3304` 的畸形姿态，于是模型塌缩/不可见。
+- 对照公开的 CS:GO 同源 `public/studio.h`，新版在原有 `0x01..0x10` 之外增加了：
+
+| bit | 名称 | 存储 |
+| --- | --- | --- |
+| `0x10` | `STUDIO_FRAME_ANIM_POS2` | 帧数据中的 `Vector`（3 个 float） |
+| `0x20` | `STUDIO_FRAME_CONST_POS2` | 常量区中的 `Vector`（3 个 float） |
+| `0x40` | `STUDIO_FRAME_CONST_ROT2` | 常量区中的 `Quaternion48S`（6 字节） |
+| `0x80` | `STUDIO_FRAME_ANIM_ROT2` | 帧数据中的 `Quaternion48S`（6 字节） |
+
+  `0x40` 的动画可以只有旋转常量、没有逐帧变化，此时 `framelength == 0` 是合法的；不能把它当成损坏动画回退到基姿态。
+
+### 22.2 修复内容
+
+- `public/studio.h`：登记上述 4 个新 flag（保留旧源码的旧名称兼容）。
+- `bonesetup/bone_decode.cpp`：在 `ExtractTwoFrames`、`ExtractSingleFrame`、`SkipBoneFrame` 中支持 4 个新编码；常量区和帧数据均按 flag 正确推进，帧内 `Quaternion48S` 使用 `QuaternionBlend` 插值，常量旋转直接解码。
+- `Quaternion48S` 解码：3 个小端 `uint16` 打包 3 个 15 位分量 + 1 个控制位；`offsetL + 2*offsetH` 给出三个已知分量在 `x,y,z,w` 中的起始槽位，第四个（模最大的）分量由单位四元数约束 `sqrt(1 - a² - b² - c²)` 还原，符号取第三个字的最高位。量化比例 `SCALE48S = 23168.0f`、偏移 `SHIFT48S = 16384`。根骨骼常量 `cc 12 4c 99 74 6a` 解出 `q ≈ (0.590, -0.499, -0.428, 0.469)`，与后续稳定姿态一致。
+- 重新编译 `bonesetup`（Release 静态库 1,694,566 B，SHA256 `EA199DC4…`）→ 更新受跟踪的 `lib/public/bonesetup.lib` 与本地覆盖库 `build/rebuilt_libs/bonesetup.lib` → 重新编译并部署 `client.dll`（7,002,112 B，02:05:43）与 `server.dll`（8,876,032 B，02:07:37）。最终二进制只含上述解码改动，调试探针和 `[VIRTANIM]`/`[SBSTAGE]` 等日志已全部撤回。
+
+### 22.3 验证
+
+- 干净启动：`sandbox\left4dead2.exe -game left4dead2 -insecure -steam -novid -windowed -console -condebug +sv_lan 1 +map c1m1_hotel`；进程稳定存活，`console.log` 出现 `Host_NewGame on map c1m1_hotel`。
+- 游戏窗口截图可见 Coach 正常站在出生点门口（完整着色、名牌、与其他队友/HUD 正常叠加），玩家手持手枪 viewmodel 正常，不再有角色不可见或破烂网格。截图副本：`build\_final_teammates_fixed.png`（SHA256 `5E0CBA36…`），运行日志 `build\_console_newanim_success_debugclient.log`、最终构建后日志 `sandbox\left4dead2\console.log`。
+- 临时排查期间写入 sandbox 与零售 `scripts\vscripts\zz_probe.nut` 的探针已删除，`sandbox\left4dead2\cfg\autoexec.cfg` 与零售原件 SHA256 相同（无调试 bind 残留）。仓库最终受跟踪改动：`public\studio.h`、`bonesetup\bone_decode.cpp`、`lib\public\bonesetup.lib` 和本节文档。
