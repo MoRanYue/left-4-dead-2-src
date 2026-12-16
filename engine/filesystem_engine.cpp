@@ -495,7 +495,10 @@ static void ReconcileAddonListFile( IFileSystem *pFileSystem, const char *pModPa
 		// We found a directory that wasn't included in the file - add it
 		if ( !pAddonList->FindKey( vecAddonDirs[i] ) )
 		{
-			pAddonList->SetInt( vecAddonDirs[i], 1 );
+			// Newly discovered addons start disabled (see the contract above). Enabling
+			// every installed workshop item by default made the sandbox mount hundreds
+			// of conflicting mods as soon as update_addon_paths ran.
+			pAddonList->SetInt( vecAddonDirs[i], 0 );
 		}
 	}
 
@@ -505,7 +508,7 @@ static void ReconcileAddonListFile( IFileSystem *pFileSystem, const char *pModPa
 		// We found a VPK that wasn't included in the file - add it
 		if ( !pAddonList->FindKey( vecAddonVPKs[i] ) )
 		{
-			pAddonList->SetInt( vecAddonVPKs[i], 1 );
+			pAddonList->SetInt( vecAddonVPKs[i], 0 );
 		}
 	}
 

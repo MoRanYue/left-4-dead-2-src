@@ -880,3 +880,47 @@ sandbox\left4dead2.exe -game left4dead2 -insecure -novid -windowed -console -con
 
 - 本次仅做静态容量计算 + 编译产物核对 + 开图稳定性验证，**未做性能基准，也未构造强制超过 65535 顶点/索引的大网格场景**。动态缓冲增量约 +2.5 MiB VB + 64 KiB IB。
 - 每批上限仍是 16 位索引的 65535 个顶点（索引 0..65535）；要超过必须改 `D3DFMT_INDEX32`、`CIndexBuilder`/接口和引擎调用方。若需要把批次数从 65535 提到 65536 个顶点也要逐处审计 `65535` 钳制与 `0xFFFF` 哨兵，不在本次范围。
+
+## 21. 沙盒挂载全量工坊 mod：修复"加载创意工坊模组后声音不对"（2026-12-16 傍晚）
+
+### 21.1 现象与干净对照
+
+- 用户反馈："加载创意工坊模组后，好像大多数声音都不见了"。
+- 检查发现 `sandbox\left4dead2\addonlist.txt` 在运行中被从 9 行（6 个本地条目：5 个 enabled、`nlm_aesthetics.vpk` 为 0）重写为 213 行 / 6732 B：**209 个 enabled**，其中把 `addons\workshop\` 下**全部 204 个工坊 VPK 一次全设为 1**。零售目录的 `addonlist.txt` 只有本地 5 个启用；sandbox 是独立目录，没有继承这份选择。
+- 日志里并没有出现成片的 `Failed to load sound`，说明这不是资产缺失，而是同一时刻挂载 209 个包（大量音效替换/脚本/材质冲突）造成的混音与资源覆盖。
+- 干净对照（修前）：把零售 `addonlist.txt` 覆盖回 sandbox 后，只启用 5 个本地包直接 `+map c1m1_hotel` 启动（PID 37208）。地图正常载入并可玩；`console.log` 仅出现两条**基线**失败：`items\flashlight2.wav` 与 `')weapons\axe\axe_deploy_1.wav'`，它们在这 5 个本地包下就存在，和"全量工坊包"无关。此时用默认输出设备的会话峰值采样实测到 `maxPeak=1.084004, nonzeroSamples=43`，证明**仅 5 个本地包时引擎确实在出声**。
+- 触发点：在游戏内打开 Addons 菜单（或手动执行 `update_addon_paths`）。调用链为 `CON_COMMAND_F(update_addon_paths)`（`engine\filesystem_engine.cpp:1038`）→ `FileSystem_UpdateAddonSearchPaths()`（985 行）→ `ReconcileAddonListFile()`（355–590 行）→ `MountAllAddonSearchPaths()`（671–700 行，只挂 `addonlist` 中值非 0 的包）。
+
+### 21.2 根因
+
+`ReconcileAddonListFile()` 在 workshop 查询完成（`workshop->AddOnQueryComplete()`）后，会为 `addonlist.txt` 中尚不存在的每个 addons 目录 / VPK 补一条记录。函数开头的注释写的是新增条目默认禁用，但两处实际都写成了 `1`：
+
+```cpp
+// engine/filesystem_engine.cpp（修前）
+pAddonList->SetInt( vecAddonDirs[i], 1 );   // 496–499 行
+pAddonList->SetInt( vecAddonVPKs[i], 1 );   // 506–509 行
+```
+
+于是只要 workshop 扫描完成且触发过一次 `update_addon_paths`，204 个已安装但从未被用户启用的工坊包就会被一次性全部启用并挂载。
+
+### 21.3 修复
+
+- 将上述两处改为 `pAddonList->SetInt( vecAddonDirs[i], 0 );` / `pAddonList->SetInt( vecAddonVPKs[i], 0 );`，并补注释说明"新发现的包默认禁用，否则 update_addon_paths 会挂载数百个互相冲突的 mod"。只影响**尚未写入 addonlist 的新发现条目**；用户已明确启用/禁用的条目保持原值。
+- 重建：`pwsh -NoProfile -ExecutionPolicy Bypass -File build\build_module.ps1 -ProjectDir engine -VpcArgs '+engine','/left4dead2' -DropChromeHtml *> build\addonlist_fix_engine.log`，EXIT=0，17.3 s，产出 `engine\Release\engine.dll` 4,743,168 B（18:41:11）。
+- 部署：`pwsh -File build\run_sandbox.ps1 -NoLaunch`，EXIT=0；`sandbox\bin\engine.dll` 已是 4,743,168 B（18:41:11）。本地日志：`build\_stage_addonlistfix.log`。
+- 补丁提交前的受跟踪改动只有 `engine/filesystem_engine.cpp`。
+
+### 21.4 修后验证（2026-12-16 18:42–18:46）
+
+- 清除运行残留：用零售的 `addonlist.txt` 覆盖 sandbox（228 B，5 enabled）；用零售的 `modelsounds.cache`（78,486 B）覆盖 sandbox 里被之前全量挂载污染的版本（78,699 B）；删除旧 `console.log` 与 `veh_crash.log`。
+- 启动（PID 17112，18:42:35）：`sandbox\left4dead2.exe -game left4dead2 -insecure -steam -novid -windowed -console -condebug +update_addon_paths +map c1m1_hotel`。命令行里的 `+update_addon_paths` 执行得太早（workshop 查询还没完成），所以当时 `addonlist.txt` 仍为 9 行；25 s 时进程存活，日志出现 `Host_NewGame on map c1m1_hotel`，地图正常载入并进入游玩。
+- 18:45:33，在游戏内 workshop 查询完成后再次触发 `update_addon_paths`，`addonlist.txt` 被重写为 **213 行：enabled=5、disabled=205**（4/5 个本地包仍启用、`nlm_aesthetics.vpk` 仍禁用；新增的 204 个 `workshop\*.vpk` 全部为 `"0"`），而不是修前的 209 个 enabled。证据副本：`build\_addonlist_after_fix_5enabled.txt`（本地，不入库）。
+- 重写后的 `console.log` 中从开图到检查时**没有任何 `S_StartSound` / `Failed to load sound`**，`CAsyncWavDataCache` 正常列出已载入的 170 个 wav；`sandbox\bin\engine.dll` 是带补丁的版本。此时启用的 mod 集合与修前"5 个本地包、音频峰值 1.084"的干净基线一致。
+- 注意：本次复测进行到 18:45 后被一条**既有、与音效无关**的问题打断——日志出现 `STEAMAUTH: Client ... received failure code 8` → `Dropped ... (No Steam logon)` → `Disconnect: No Steam logon.`，游戏退回主菜单并弹出 `You have "-insecure"...` 提示。因此修后还未在游戏内重新进图做主观听音确认；请点掉提示后重新开图验证。同时此次采样时游戏已回到主菜单/失焦，音频峰值为 0，不能作为修后出声与否的依据；可听基线是 21.1 中修前 5 包运行的 `maxPeak=1.084`。
+- 复现/排查用脚本：`build\_audio_peak.ps1`（CoreAudio 默认输出设备的会话峰值采样）与 `build\_mdmp.js`。`build\_addonlist_after_fix_5enabled.txt`、`build\_console_after_fix.log` 均为本地证据，不入库。
+
+### 21.5 边界
+
+- 修复只把"新发现的 addons 目录 / VPK"的默认值改为禁用；204 个工坊包仍在 `addonlist.txt` 中列出，需要哪几个请在游戏内 **Addons** 菜单手动启用后再开图。如果从旧版全量启用状态升级，先清回这 204 个 `"1"` 或直接用零售 `addonlist.txt` 重置。
+- 旧的全量启用副本留在 `build\_addonlist_sandbox_all209_backup.txt`、`build\_addonlist_sandbox_autopolluted.txt`；污染期日志在 `build\_console_sandbox_autopolluted.log`。
+- 本次没有改动 `STEAMAUTH` / `-insecure` 提示逻辑；Steam 本地自票失败属 §16–§19 的联机兼容问题，另行处理。
