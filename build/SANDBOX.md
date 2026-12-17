@@ -954,3 +954,32 @@ pAddonList->SetInt( vecAddonVPKs[i], 1 );   // 506–509 行
 - 干净启动：`sandbox\left4dead2.exe -game left4dead2 -insecure -steam -novid -windowed -console -condebug +sv_lan 1 +map c1m1_hotel`；进程稳定存活，`console.log` 出现 `Host_NewGame on map c1m1_hotel`。
 - 游戏窗口截图可见 Coach 正常站在出生点门口（完整着色、名牌、与其他队友/HUD 正常叠加），玩家手持手枪 viewmodel 正常，不再有角色不可见或破烂网格。截图副本：`build\_final_teammates_fixed.png`（SHA256 `5E0CBA36…`），运行日志 `build\_console_newanim_success_debugclient.log`、最终构建后日志 `sandbox\left4dead2\console.log`。
 - 临时排查期间写入 sandbox 与零售 `scripts\vscripts\zz_probe.nut` 的探针已删除，`sandbox\left4dead2\cfg\autoexec.cfg` 与零售原件 SHA256 相同（无调试 bind 残留）。仓库最终受跟踪改动：`public\studio.h`、`bonesetup\bone_decode.cpp`、`lib\public\bonesetup.lib` 和本节文档。
+
+## 23. 2026-12-17：社区服加载大量工坊模组崩溃——固定静态道具颜色网格的缓存生命周期
+
+### 23.1 现象与旧转储
+
+- 用户报告启用许多创意工坊模组后会崩溃。保留下来的现场是自编译客户端先进入自建单机、再 `+connect 112.54.40.104:23460` 加入社区服（`Opaline Grove`，地图 `tjh_01_station`，27 人）；进服后 `CAsyncWavDataCache` 等打印继续输出，随后在渲染线程触发 `0xC0000005`。旧 `console.log` 副本为 `build\_modcrash_console_20261217_1824.log`（759,297 B，14,112 行），旧 VEH 日志为 `build\_modcrash_veh_20261217_1824.log`，崩溃转储为 `sandbox\left4dead2_crash_20261217182423_1.mdmp`。
+- 当时部署的 `studiorender.dll` 是凌晨角色模型排查时带 `DRAWDBG`/`SKINDBG` 逐模型日志的诊断构建（634,368 B，01:09:35）。旧日志中有 38 条 `[DRAWDBG]` 和 400 条 `[SKINDBG]`；从最终源码重新编出的 studiorender 不含这些标记。旧崩溃发生在**诊断版 studiorender** 上，这个区别是后续验证的关键。
+
+### 23.2 转储证据
+
+- 旧转储寄存器 `EIP=0x76, ESI=ECX=0x06602b90, EDX=0, EBP=0xcfad70`。对照 `build\_engine_current_disasm.txt`，崩在 `engine+0x11C437` 一带的 `CModelRender::UpdateStaticPropColorData`：`pColorMeshData->m_pMeshInfos[pMeshGroup->m_ColorMeshID]` 取出的 `ColorMeshInfo_t::m_pMesh = 0x06602b90`，虚拟调用 `[eax+0x2c]` 时 `eax=[0x06602b90]=0x06602b80`，目标地址 0x76 不可执行。
+- `[ebp-0x2d8]=0x03ae5de0` 是 `pColorMeshData`，`+4=0x06602c20` 是 `m_pMeshInfos`、`+8=0x066c5568` 是 `m_ppTargets`、`+0xc=0x884` 是 `m_nTotalSize`；但 `+0` 本应是小整数的 `m_nMeshes` 却是 `0x05703380`。`m_pMeshInfos[0]` 仍为 `{m_pMesh=0x06602b90, m_pPooledVBAllocator=0, m_nVertOffsetInBytes=0, m_nNumVerts=0x220}`，而 `0x06602b90` 所在堆内存已被 `dr_36.vhv`/`dr_34.vhv` 等字符串结点重用，`0x06602c20` 附近也混有 `dr_13.vhv`、`dr_42.vhv` 字符串结构。这符合 `CColorMeshData::DestroyResource()` 释放独立 `IMesh`、`delete[] m_pMeshInfos/m_ppTargets`、`delete this` 后仍被写入/调用的悬空指针特征，不是空指针。
+
+### 23.3 根因与修复
+
+- 在 `engine\l_studio.cpp` 的 `CModelRender::UpdateStaticPropColorData` 中，`FindOrCreateStaticPropColorData(handle)` 返回 `CColorMeshData *` 后，函数要连续执行多次 MDL 缓存取数据、光照计算、`CMeshBuilder::Begin/End` 等工作，期间一直裸用这个指针及其 `m_pMeshInfos[].m_pMesh`。而 `FindOrCreateStaticPropColorData` 仅在 `CacheCreate` 后调用 `ProtectColorDataIfQueued`：只有存在 queued render context 才加锁；普通主线程路径只依赖帧锁，没有把这个条目在整个烘焙过程中 pin 住。数据缓存容量紧张/发生驱逐时，未锁条目可以被回收并析构，继续写入就是 use-after-free。逐模型控制台诊断插桩扩大了分配与耗时窗口，使这个既有生命周期漏洞在旧诊断构建上暴露。
+- 修复：在 `UpdateStaticPropColorData` 获取指针后，立刻从 `m_ModelInstances[handle].m_ColorMeshHandle` 取句柄并 `CacheLock`；若加锁失败或返回对象与预期不符则安全返回 `false`；用一个局部 RAII guard 在函数所有返回路径 `CacheUnlock` 一次，因此无论调用方是否已经加锁（锁计数可递归）都不会漏解锁或多解锁。这样整个烘焙期间缓存条目和其持有的 `IMesh` 都不会被驱逐。
+- 这只是 `engine\l_studio.cpp` 的源码修改（+41 行），无 ABI/数据布局变更，无需重编其他模块。重新编译 engine 用时 21 秒、EXIT=0；最终 `engine.dll` 4,743,168 B，2026-12-17 19:40:08，SHA256 前缀 `FDBFAAFB64DD362F`，已同步到 `build\selfbin\Release_left4dead2\engine.dll` 与 `sandbox\bin\engine.dll`（并更新 selfbin 的 PDB）。修改前干净版 engine 备份在 `build\_engine_clean_before_colorpin.dll`。
+- 同时把 `studiorender.dll` 从 HEAD 干净重编（`studiorender\Release\studiorender.dll` → selfbin/sandbox 的 `sandbox\bin\studiorender.dll`）：631,808 B，2026-12-17 18:55:23，SHA256 前缀 `BDC0E911D779867C`，二进制搜索不再含 `DRAWDBG`/`SKINDBG`。这样最终运行组合不再残留凌晨的逐模型日志诊断版。
+
+### 23.4 验证
+
+- **干净重编后、加 pin 前**：18:56:37 用 `-game left4dead2 -insecure -steam -novid -windowed -console -condebug -width 1280 -height 720 +connect 112.54.40.104:23460` 启动干净 studiorender 的客户端（日志 1,258 行、89,956 B，`DRAWDBG=0`、`SKINDBG=0`）。成功 `Connected to 112.54.40.104:23460`、`Map: tjh_01_station`、`Players: 1 (0 bots) / 27 humans`，持续进服超过 10 分钟，未产生新 mdmp，最终日志以 `Host_WriteConfiguration`/`CAsyncWavDataCache`/`Shutdown function ShutdownMixerControls() not in list!!!` 正常关闭。日志留存 `build\_retest_clean_1856_console.log`。
+- **最终 pin 修复版**：19:40:20 用同样参数启动（PID 29340），约 20 秒内日志已出现 `Connected to 112.54.40.104:23460`、`Map: tjh_01_station`、`Players: 1 (0 bots) / 27 humans`、`Server Number: 6`，进程存活且正常渲染，`console.log` 不再出现 `DRAWDBG`/`SKINDBG`，`sandbox` 中最新 mdmp 仍是 18:24 的旧文件。日志中的 `DT_TerrorPlayer`/`DT_SurvivorBot` out-of-range guard 与网络包转储是既有联机调试残留，与本崩溃无关。
+
+### 23.5 边界
+
+- 由于旧崩溃现场的诊断版 studiorender 已被干净重编版本替换，本次没有保留旧诊断二进制来百分百复现“去掉插桩就不崩”的对照；可以确定的是旧转储是悬空 `CColorMeshData`/`IMesh` 证据，修复直接消除了烘焙期间未固定缓存条目的 UAF 风险。最终版本仍需在长时间多地图、高模组压力下继续观察，不能仅凭单次进服宣称永不再现。
+- 本次仅提交 `engine\l_studio.cpp` 修改与本节记录；`build\_*` 调试日志、旧 `sandbox\left4dead2_crash_20261217182423_1.mdmp`、`build\_addonlist_*` 是现场取证材料，不纳入 Git。沙箱的 204 个工坊启用项是用户自己的设置，不随修复改写。

@@ -4318,6 +4318,47 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 		return false;
 	}
 
+	// FindOrCreateStaticPropColorData only holds a frame lock (and on the queued path a
+	// deferred lock). This function performs MDL-cache lookups, lighting queries and mesh
+	// builder allocations while using pColorMeshData and its IMesh pointers. If the
+	// unlocked data-cache entry is evicted during that work, CColorMeshData::
+	// DestroyResource() destroys the IMesh objects and leaves us writing through stale
+	// pointers. Pin the entry for the entire bake; the guard releases our reference on
+	// every return path.
+	struct ColorMeshDataPin_t
+	{
+		CModelRender *m_pOwner;
+		DataCacheHandle_t m_hColorMesh;
+		ColorMeshDataPin_t( CModelRender *pOwner, DataCacheHandle_t hColorMesh )
+			: m_pOwner( pOwner ), m_hColorMesh( hColorMesh )
+		{
+		}
+		~ColorMeshDataPin_t()
+		{
+			if ( m_hColorMesh != DC_INVALID_HANDLE )
+			{
+				m_pOwner->CacheUnlock( m_hColorMesh );
+			}
+		}
+	};
+
+	DataCacheHandle_t hColorMesh = m_ModelInstances[handle].m_ColorMeshHandle;
+	if ( hColorMesh == DC_INVALID_HANDLE )
+	{
+		return false;
+	}
+
+	CColorMeshData *pLockedColorMeshData = CacheLock( hColorMesh );
+	if ( pLockedColorMeshData != pColorMeshData )
+	{
+		if ( pLockedColorMeshData )
+		{
+			CacheUnlock( hColorMesh );
+		}
+		return false;
+	}
+	ColorMeshDataPin_t colorMeshPin( this, hColorMesh );
+
 	// HACK: on PC, VB creation can fail due to device loss
 	if ( IsPC() && pColorMeshData->m_bHasInvalidVB )
 	{
